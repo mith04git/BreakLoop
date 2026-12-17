@@ -1,0 +1,72 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  BreakLoop serverless backend (Phase 1 foundation).
+  Evidence-informed, wearable-powered smoking cessation platform.
+  Do not deploy without reviewing cost budgets and Cognito/SES configuration.
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - staging
+      - prod
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 10
+    MemorySize: 256
+    Architectures:
+      - arm64
+    Environment:
+      Variables:
+        ENVIRONMENT: !Ref EnvironmentName
+        LOG_LEVEL: INFO
+        BEDROCK_ENABLED: "false"
+
+Resources:
+  BreakLoopHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref EnvironmentName
+      CorsConfiguration:
+        AllowOrigins:
+          - http://localhost:3000
+        AllowMethods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+          - OPTIONS
+        AllowHeaders:
+          - Authorization
+          - Content-Type
+
+  HealthCheckFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub breakloop-${EnvironmentName}-health
+      CodeUri: ../backend/src/
+      Handler: handlers.health.lambda_handler
+      Description: Phase 1 readiness probe returning service metadata and non-clinical notice.
+      Events:
+        GetHealth:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/health
+            Method: GET
+
+  # Phase 2+: Add Amazon Cognito UserPool & HttpApi Authorizer
+  # Phase 2+: Add DynamoDB On-Demand tables (Users, QuitPlans, CheckIns, WearableSignals,
+  #           Interventions, SupportCircle, SupportRequests)
+  # Phase 4+: Add Amazon EventBridge Bus & Rules for Festive Shield / Support Request escalation
+  # Phase 4+: Add Amazon SNS Topic / SES Identity for consent-based support outreach
+
+Outputs:
+  HttpApiUrl:
+    Description: Base URL for BreakLoop HTTP API
+    Value: !Sub "https://${BreakLoopHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${EnvironmentName}"
