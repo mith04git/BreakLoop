@@ -33,17 +33,19 @@
 
 ---
 
-## Phase 3 — Craving Rescue, Wearable Integration & Baseline Engine
+## Phase 3 — Craving Rescue, Adaptive Intervention Engine & Cessation Resources (Completed)
 
 **Objectives:**
-- Build `/craving-rescue` with guided breathing timer, 4Ds delay strategies, urge surfing audio/visual timer, and feedback capture (`helped` / `neutral` / `did_not_help`).
-- Build Android Health Connect companion app in `mobile/` with compatibility check for boAt Storm sync and strict `real_health_connect` provenance tagging.
-- Build `/wearable` dashboard showing connection state, last sync timestamp, provenance badge (`Real`, `Manual`, `Simulated`), and data quality warnings (stale, missing, exercise-confounded).
-- Implement personalized physiological baseline calculation (rolling median/IQR resting HR, HRV, sleep duration) and anomaly/confounder detection in `backend/`.
+- Build `/craving-rescue` with rapid craving check-in, interactive coping activities (delay countdown, 4-4-6 breathing, 5-4-3-2-1 grounding, pattern distraction, habit swap, personal why, trusted support prep, craving science), and Craving Intelligence analytics.
+- Implement interpretable weighted Python recommendation engine (`interventions.py`) with cold-start handling, feedback personalization, recency adjustment, and restrained exploration.
+- Implement idempotent feedback loop and synchronized `CravingSessions` + `InterventionHistory` DynamoDB tables alongside Phase 2 `CheckIns`.
+- Implement `/resources` with WHO Tobacco Cessation Guidelines, Smokefree.gov, verified regional quitlines, and non-prescriptive support information.
+- Add modular interfaces (`integrations.py`) for future Wearable, Vulnerability, Festive Shield, and Support Circle phases.
 
 **Acceptance Criteria:**
-- Simulated data toggle is strictly isolated to dev/demo mode and visually badged.
-- Exercise sessions suppress false stress/vulnerability spikes in backend unit & integration tests.
+- [x] Cold-start, trigger-based, and feedback-personalized recommendations verified via Pytest without LLM reliance.
+- [x] Idempotent feedback submission prevents duplicate analytics/check-ins; ownership access control enforced across all routes.
+- [x] All frontend and backend lint, typecheck, unit/integration tests, and production build pass cleanly.
 
 ---
 

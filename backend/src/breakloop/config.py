@@ -14,6 +14,8 @@ class Settings:
     users_table: str
     quit_plans_table: str
     checkins_table: str
+    craving_sessions_table: str
+    intervention_history_table: str
     wearable_signals_table: str
     support_requests_table: str
     dynamodb_endpoint_url: str
@@ -34,6 +36,14 @@ class Settings:
             ),
             checkins_table=os.getenv(
                 "DYNAMODB_CHECKINS_TABLE", "breakloop-dev-checkins"
+            ),
+            craving_sessions_table=os.getenv(
+                "DYNAMODB_CRAVING_SESSIONS_TABLE",
+                "breakloop-dev-craving-sessions",
+            ),
+            intervention_history_table=os.getenv(
+                "DYNAMODB_INTERVENTION_HISTORY_TABLE",
+                "breakloop-dev-intervention-history",
             ),
             wearable_signals_table=os.getenv(
                 "DYNAMODB_WEARABLE_SIGNALS_TABLE", "breakloop-dev-wearable-signals"

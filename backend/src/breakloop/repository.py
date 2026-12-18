@@ -45,6 +45,15 @@ class BreakLoopRepository(Protocol):
     def list_checkins(self, user_id: str, limit: int = 100) -> list[dict[str, Any]]: ...
     def put_checkin(self, checkin: dict[str, Any]) -> dict[str, Any]: ...
     def delete_checkin(self, user_id: str, checkin_id: str) -> bool: ...
+    def list_craving_sessions(self, user_id: str, limit: int = 100) -> list[dict[str, Any]]: ...
+    def get_craving_session(self, user_id: str, session_id: str) -> dict[str, Any] | None: ...
+    def put_craving_session(self, session: dict[str, Any]) -> dict[str, Any]: ...
+    def delete_craving_session(self, user_id: str, session_id: str) -> bool: ...
+    def list_intervention_attempts(
+        self, user_id: str, session_id: str | None = None, limit: int = 200
+    ) -> list[dict[str, Any]]: ...
+    def get_intervention_attempt(self, user_id: str, attempt_id: str) -> dict[str, Any] | None: ...
+    def put_intervention_attempt(self, attempt: dict[str, Any]) -> dict[str, Any]: ...
 
 
 class DynamoDBRepository:
@@ -58,6 +67,8 @@ class DynamoDBRepository:
         self._users = dynamodb.Table(settings.users_table)
         self._quit_plans = dynamodb.Table(settings.quit_plans_table)
         self._checkins = dynamodb.Table(settings.checkins_table)
+        self._craving_sessions = dynamodb.Table(settings.craving_sessions_table)
+        self._intervention_history = dynamodb.Table(settings.intervention_history_table)
 
     def get_user_profile(self, user_id: str) -> dict[str, Any] | None:
         resp = self._users.get_item(Key={"user_id": user_id})
@@ -100,6 +111,52 @@ class DynamoDBRepository:
         )
         return True
 
+    def list_craving_sessions(self, user_id: str, limit: int = 100) -> list[dict[str, Any]]:
+        resp = self._craving_sessions.query(
+            KeyConditionExpression=Key("user_id").eq(user_id),
+            ScanIndexForward=False,
+            Limit=limit,
+        )
+        return [_from_dynamodb(item) for item in resp.get("Items", [])]
+
+    def get_craving_session(self, user_id: str, session_id: str) -> dict[str, Any] | None:
+        items = self.list_craving_sessions(user_id, limit=500)
+        return next((item for item in items if item.get("session_id") == session_id), None)
+
+    def put_craving_session(self, session: dict[str, Any]) -> dict[str, Any]:
+        self._craving_sessions.put_item(Item=_to_dynamodb(session))
+        return session
+
+    def delete_craving_session(self, user_id: str, session_id: str) -> bool:
+        target = self.get_craving_session(user_id, session_id)
+        if not target:
+            return False
+        self._craving_sessions.delete_item(
+            Key={"user_id": user_id, "session_key": target["session_key"]}
+        )
+        return True
+
+    def list_intervention_attempts(
+        self, user_id: str, session_id: str | None = None, limit: int = 200
+    ) -> list[dict[str, Any]]:
+        resp = self._intervention_history.query(
+            KeyConditionExpression=Key("user_id").eq(user_id),
+            ScanIndexForward=False,
+            Limit=limit,
+        )
+        items = [_from_dynamodb(item) for item in resp.get("Items", [])]
+        if session_id:
+            return [item for item in items if item.get("session_id") == session_id]
+        return items
+
+    def get_intervention_attempt(self, user_id: str, attempt_id: str) -> dict[str, Any] | None:
+        items = self.list_intervention_attempts(user_id, limit=500)
+        return next((item for item in items if item.get("attempt_id") == attempt_id), None)
+
+    def put_intervention_attempt(self, attempt: dict[str, Any]) -> dict[str, Any]:
+        self._intervention_history.put_item(Item=_to_dynamodb(attempt))
+        return attempt
+
 
 class LocalJsonRepository:
     """Thread-safe local JSON repository used strictly by the local dev server."""
@@ -112,9 +169,19 @@ class LocalJsonRepository:
 
     def _read_store(self) -> dict[str, Any]:
         if not self._path.exists():
-            return {"auth_accounts": {}, "users": {}, "quit_plans": {}, "checkins": {}}
+            return {
+                "auth_accounts": {},
+                "users": {},
+                "quit_plans": {},
+                "checkins": {},
+                "craving_sessions": {},
+                "intervention_history": {},
+            }
         with self._path.open("r", encoding="utf-8") as fh:
-            return json.load(fh)
+            data = json.load(fh)
+        data.setdefault("craving_sessions", {})
+        data.setdefault("intervention_history", {})
+        return data
 
     def _write_store(self, data: dict[str, Any]) -> None:
         with self._path.open("w", encoding="utf-8") as fh:
@@ -167,7 +234,11 @@ class LocalJsonRepository:
         with self._lock:
             store = self._read_store()
             user_items = store.setdefault("checkins", {}).setdefault(checkin["user_id"], [])
-            user_items.append(checkin)
+            remaining = [
+                item for item in user_items if item.get("checkin_id") != checkin.get("checkin_id")
+            ]
+            remaining.append(checkin)
+            store["checkins"][checkin["user_id"]] = remaining
             self._write_store(store)
             return checkin
 
@@ -181,6 +252,71 @@ class LocalJsonRepository:
             store["checkins"][user_id] = remaining
             self._write_store(store)
             return True
+
+    def list_craving_sessions(self, user_id: str, limit: int = 100) -> list[dict[str, Any]]:
+        with self._lock:
+            store = self._read_store()
+            items = list(store.get("craving_sessions", {}).get(user_id, []))
+            items.sort(key=lambda s: s.get("session_key", ""), reverse=True)
+            return items[:limit]
+
+    def get_craving_session(self, user_id: str, session_id: str) -> dict[str, Any] | None:
+        items = self.list_craving_sessions(user_id, limit=500)
+        return next((item for item in items if item.get("session_id") == session_id), None)
+
+    def put_craving_session(self, session: dict[str, Any]) -> dict[str, Any]:
+        with self._lock:
+            store = self._read_store()
+            user_items = store.setdefault("craving_sessions", {}).setdefault(
+                session["user_id"], []
+            )
+            remaining = [
+                item for item in user_items if item.get("session_id") != session.get("session_id")
+            ]
+            remaining.append(session)
+            store["craving_sessions"][session["user_id"]] = remaining
+            self._write_store(store)
+            return session
+
+    def delete_craving_session(self, user_id: str, session_id: str) -> bool:
+        with self._lock:
+            store = self._read_store()
+            user_items = store.get("craving_sessions", {}).get(user_id, [])
+            remaining = [item for item in user_items if item.get("session_id") != session_id]
+            if len(remaining) == len(user_items):
+                return False
+            store["craving_sessions"][user_id] = remaining
+            self._write_store(store)
+            return True
+
+    def list_intervention_attempts(
+        self, user_id: str, session_id: str | None = None, limit: int = 200
+    ) -> list[dict[str, Any]]:
+        with self._lock:
+            store = self._read_store()
+            items = list(store.get("intervention_history", {}).get(user_id, []))
+            items.sort(key=lambda a: a.get("attempt_key", ""), reverse=True)
+            if session_id:
+                items = [item for item in items if item.get("session_id") == session_id]
+            return items[:limit]
+
+    def get_intervention_attempt(self, user_id: str, attempt_id: str) -> dict[str, Any] | None:
+        items = self.list_intervention_attempts(user_id, limit=500)
+        return next((item for item in items if item.get("attempt_id") == attempt_id), None)
+
+    def put_intervention_attempt(self, attempt: dict[str, Any]) -> dict[str, Any]:
+        with self._lock:
+            store = self._read_store()
+            user_items = store.setdefault("intervention_history", {}).setdefault(
+                attempt["user_id"], []
+            )
+            remaining = [
+                item for item in user_items if item.get("attempt_id") != attempt.get("attempt_id")
+            ]
+            remaining.append(attempt)
+            store["intervention_history"][attempt["user_id"]] = remaining
+            self._write_store(store)
+            return attempt
 
 
 def get_repository(settings: Settings) -> BreakLoopRepository:

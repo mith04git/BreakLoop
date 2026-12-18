@@ -200,6 +200,111 @@ class CheckInCreateRequest(BaseModel):
         return value
 
 
+class CravingSessionStatus(str, Enum):
+    """Lifecycle states for an interactive craving rescue session."""
+
+    ACTIVE = "active"
+    COMPLETED = "completed"
+    CANCELLED = "cancelled"
+
+
+class InterventionAttemptStatus(str, Enum):
+    """Lifecycle states for an attempted coping intervention."""
+
+    STARTED = "started"
+    COMPLETED = "completed"
+    SKIPPED = "skipped"
+    CANCELLED = "cancelled"
+
+
+class HelpfulnessRating(str, Enum):
+    """User-reported helpfulness rating after completing or trying an activity."""
+
+    HELPED = "helped"
+    SOMEWHAT = "somewhat"
+    DID_NOT_HELP = "did_not_help"
+
+
+class SessionContextInput(BaseModel):
+    """Optional contextual metadata connecting Phase 3 with future modules."""
+
+    source_module: str = Field(default="craving_rescue", min_length=1, max_length=60)
+    event_context: str | None = Field(default=None, max_length=120)
+    wearable_suggestion_id: str | None = Field(default=None, max_length=80)
+    preferred_categories: list[str] = Field(default_factory=list, max_length=6)
+
+
+class CravingSessionCreateRequest(BaseModel):
+    """Payload to start a craving rescue session and receive recommendations."""
+
+    intensity: int = Field(ge=1, le=10)
+    trigger: str = Field(min_length=1, max_length=80)
+    mood: str = Field(min_length=1, max_length=40)
+    notes: str = Field(default="", max_length=500)
+    occurred_at: datetime | None = None
+    session_context: SessionContextInput = Field(default_factory=SessionContextInput)
+
+    @field_validator("trigger", "mood")
+    @classmethod
+    def strip_required_text(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Field cannot be blank.")
+        return cleaned
+
+
+class CravingSessionUpdateRequest(BaseModel):
+    """Partial update for an existing craving session."""
+
+    intensity: int | None = Field(default=None, ge=1, le=10)
+    current_intensity: int | None = Field(default=None, ge=1, le=10)
+    trigger: str | None = Field(default=None, min_length=1, max_length=80)
+    mood: str | None = Field(default=None, min_length=1, max_length=40)
+    notes: str | None = Field(default=None, max_length=500)
+    status: CravingSessionStatus | None = None
+    smoked: bool | None = None
+
+
+class RecommendationQueryRequest(BaseModel):
+    """Input for generating ranked intervention recommendations."""
+
+    intensity: int = Field(ge=1, le=10)
+    trigger: str = Field(min_length=1, max_length=80)
+    mood: str = Field(default="steady", min_length=1, max_length=40)
+    session_id: str | None = Field(default=None, max_length=64)
+    preferred_categories: list[str] = Field(default_factory=list, max_length=6)
+    event_context: str | None = Field(default=None, max_length=120)
+
+
+class InterventionAttemptCreateRequest(BaseModel):
+    """Start or record an intervention activity attempt within a session."""
+
+    session_id: str = Field(min_length=1, max_length=64)
+    intervention_id: str = Field(min_length=1, max_length=64)
+    status: InterventionAttemptStatus = InterventionAttemptStatus.STARTED
+    duration_seconds: int = Field(default=0, ge=0, le=3600)
+
+
+class InterventionAttemptUpdateRequest(BaseModel):
+    """Update status/duration of an active intervention attempt."""
+
+    status: InterventionAttemptStatus
+    duration_seconds: int = Field(default=0, ge=0, le=3600)
+
+
+class InterventionFeedbackRequest(BaseModel):
+    """Idempotent post-intervention feedback submission."""
+
+    attempt_id: str = Field(min_length=1, max_length=64)
+    idempotency_key: str = Field(min_length=4, max_length=120)
+    post_intensity: int = Field(ge=1, le=10)
+    helped: HelpfulnessRating
+    smoked: bool
+    would_use_again: bool
+    needs_additional_support: bool = False
+    duration_seconds: int = Field(default=0, ge=0, le=3600)
+
+
 class HealthDisclaimerResponse(BaseModel):
     """Standard non-clinical disclaimer metadata returned by wellness endpoints."""
 
