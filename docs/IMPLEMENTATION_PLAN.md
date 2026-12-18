@@ -18,7 +18,7 @@
 
 ---
 
-## Phase 2 — Auth, Onboarding, Dependence Assessment & Quit Plan
+## Phase 2 — Auth, Onboarding, Dependence Assessment & Quit Plan (Completed)
 
 **Objectives:**
 - Provision Cognito User Pool & DynamoDB tables (`Users`, `QuitPlans`, `CheckIns`) in `infrastructure/template.yaml`.
@@ -28,8 +28,8 @@
 - Add Vitest unit tests and Pytest API tests.
 
 **Acceptance Criteria:**
-- End-to-end authenticated user flow persists quit plan and check-ins in DynamoDB.
-- Server-side Pydantic validation rejects malformed payloads with structured 4xx errors.
+- [x] End-to-end authenticated user flow persists quit plan and check-ins in DynamoDB (verified via `moto` + Lambda handler tests and local dev store).
+- [x] Server-side Pydantic validation rejects malformed payloads with structured 4xx errors.
 
 ---
 

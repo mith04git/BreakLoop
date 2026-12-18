@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AuthPlaceholder } from "@/components/auth-placeholder";
+import { AuthForm } from "@/components/auth-form";
 
 export const metadata: Metadata = {
   title: "Register",
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function RegisterPage() {
-  return <AuthPlaceholder mode="register" />;
+  return <AuthForm mode="register" />;
 }

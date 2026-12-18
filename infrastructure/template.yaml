@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: >
-  BreakLoop serverless backend (Phase 1 foundation).
+  BreakLoop serverless backend (Phase 2: Auth, Onboarding, Quit Plan, Check-Ins & Dashboard).
   Evidence-informed, wearable-powered smoking cessation platform.
   Do not deploy without reviewing cost budgets and Cognito/SES configuration.
 
@@ -13,6 +13,9 @@ Parameters:
       - dev
       - staging
       - prod
+  CorsAllowOrigin:
+    Type: String
+    Default: http://localhost:3000
 
 Globals:
   Function:
@@ -26,15 +29,68 @@ Globals:
         ENVIRONMENT: !Ref EnvironmentName
         LOG_LEVEL: INFO
         BEDROCK_ENABLED: "false"
+        DYNAMODB_USERS_TABLE: !Ref UsersTable
+        DYNAMODB_QUIT_PLANS_TABLE: !Ref QuitPlansTable
+        DYNAMODB_CHECKINS_TABLE: !Ref CheckInsTable
 
 Resources:
+  # ----------------------------------------------------------------------------
+  # Authentication (Amazon Cognito)
+  # ----------------------------------------------------------------------------
+  BreakLoopUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub breakloop-${EnvironmentName}-users
+      UsernameAttributes:
+        - email
+      AutoVerifiedAttributes:
+        - email
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+      Schema:
+        - Name: email
+          Required: true
+          Mutable: true
+        - Name: name
+          Required: false
+          Mutable: true
+
+  BreakLoopUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub breakloop-${EnvironmentName}-web
+      UserPoolId: !Ref BreakLoopUserPool
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+      PreventUserExistenceErrors: ENABLED
+
+  # ----------------------------------------------------------------------------
+  # API Gateway (HTTP API v2 + Cognito JWT Authorizer)
+  # ----------------------------------------------------------------------------
   BreakLoopHttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
       StageName: !Ref EnvironmentName
+      Auth:
+        DefaultAuthorizer: CognitoAuthorizer
+        Authorizers:
+          CognitoAuthorizer:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${BreakLoopUserPool}
+              audience:
+                - !Ref BreakLoopUserPoolClient
       CorsConfiguration:
         AllowOrigins:
-          - http://localhost:3000
+          - !Ref CorsAllowOrigin
         AllowMethods:
           - GET
           - POST
@@ -45,13 +101,65 @@ Resources:
           - Authorization
           - Content-Type
 
+  # ----------------------------------------------------------------------------
+  # Persistence (Amazon DynamoDB On-Demand)
+  # ----------------------------------------------------------------------------
+  UsersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub breakloop-${EnvironmentName}-users
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: user_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: user_id
+          KeyType: HASH
+
+  QuitPlansTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub breakloop-${EnvironmentName}-quit-plans
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: user_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: user_id
+          KeyType: HASH
+
+  CheckInsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub breakloop-${EnvironmentName}-checkins
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: user_id
+          AttributeType: S
+        - AttributeName: checkin_key
+          AttributeType: S
+      KeySchema:
+        - AttributeName: user_id
+          KeyType: HASH
+        - AttributeName: checkin_key
+          KeyType: RANGE
+
+  # ----------------------------------------------------------------------------
+  # Lambda Functions
+  # ----------------------------------------------------------------------------
   HealthCheckFunction:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: !Sub breakloop-${EnvironmentName}-health
       CodeUri: ../backend/src/
       Handler: handlers.health.lambda_handler
-      Description: Phase 1 readiness probe returning service metadata and non-clinical notice.
+      Description: Readiness probe returning service metadata and non-clinical notice.
       Events:
         GetHealth:
           Type: HttpApi
@@ -59,14 +167,132 @@ Resources:
             ApiId: !Ref BreakLoopHttpApi
             Path: /api/v1/health
             Method: GET
+            Auth:
+              Authorizer: NONE
 
-  # Phase 2+: Add Amazon Cognito UserPool & HttpApi Authorizer
-  # Phase 2+: Add DynamoDB On-Demand tables (Users, QuitPlans, CheckIns, WearableSignals,
-  #           Interventions, SupportCircle, SupportRequests)
+  OnboardingFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub breakloop-${EnvironmentName}-onboarding
+      CodeUri: ../backend/src/
+      Handler: handlers.onboarding.lambda_handler
+      Description: Smoking history intake and non-diagnostic dependence reflection.
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref UsersTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref QuitPlansTable
+      Events:
+        GetOnboarding:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/onboarding
+            Method: GET
+        PutOnboarding:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/onboarding
+            Method: PUT
+
+  QuitPlanFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub breakloop-${EnvironmentName}-quit-plan
+      CodeUri: ../backend/src/
+      Handler: handlers.quit_plan.lambda_handler
+      Description: Personalized quit plan management and compassionate setback reset.
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref QuitPlansTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CheckInsTable
+      Events:
+        GetQuitPlan:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/quit-plan
+            Method: GET
+        PutQuitPlan:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/quit-plan
+            Method: PUT
+        PostSetbackReset:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/quit-plan/setback-reset
+            Method: POST
+
+  CheckInsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub breakloop-${EnvironmentName}-checkins
+      CodeUri: ../backend/src/
+      Handler: handlers.checkins.lambda_handler
+      Description: Craving and slip check-in logging and retrieval.
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CheckInsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref QuitPlansTable
+      Events:
+        ListCheckIns:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/check-ins
+            Method: GET
+        CreateCheckIn:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/check-ins
+            Method: POST
+        DeleteCheckIn:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/check-ins/{checkin_id}
+            Method: DELETE
+
+  DashboardFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub breakloop-${EnvironmentName}-dashboard
+      CodeUri: ../backend/src/
+      Handler: handlers.dashboard.lambda_handler
+      Description: Recovery dashboard metrics computed from QuitPlan and CheckIns.
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref UsersTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref QuitPlansTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref CheckInsTable
+      Events:
+        GetDashboard:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/dashboard
+            Method: GET
+
+  # Phase 3+: Add WearableSignals table and Health Connect ingestion Lambda
   # Phase 4+: Add Amazon EventBridge Bus & Rules for Festive Shield / Support Request escalation
-  # Phase 4+: Add Amazon SNS Topic / SES Identity for consent-based support outreach
+  # Phase 5+: Add SupportCircle / SupportRequests tables and Amazon SNS/SES outreach
 
 Outputs:
   HttpApiUrl:
     Description: Base URL for BreakLoop HTTP API
     Value: !Sub "https://${BreakLoopHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${EnvironmentName}"
+  CognitoUserPoolId:
+    Description: Amazon Cognito User Pool ID
+    Value: !Ref BreakLoopUserPool
+  CognitoUserPoolClientId:
+    Description: Amazon Cognito App Client ID
+    Value: !Ref BreakLoopUserPoolClient

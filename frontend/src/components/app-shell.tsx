@@ -3,11 +3,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LifeBuoy, Menu, ShieldAlert, X } from "lucide-react";
+import { LifeBuoy, LogOut, Menu, ShieldAlert, X } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useAuthSession } from "@/lib/auth-client";
 import {
   APP_NAV_ITEMS,
   MOBILE_PRIMARY_NAV_HREFS,
@@ -31,6 +32,7 @@ interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
+  const { session, hydrated, signOut } = useAuthSession();
   const [openMenuPath, setOpenMenuPath] = React.useState<string | null>(null);
   const mobileMenuOpen = openMenuPath === pathname;
 
@@ -52,7 +54,7 @@ export function AppShell({ children }: AppShellProps) {
         <div className="flex h-16 items-center justify-between border-b border-border px-5">
           <BrandLogo href="/" />
           <Badge variant="outline" className="text-[11px]">
-            Phase 1
+            Phase 2
           </Badge>
         </div>
 
@@ -107,19 +109,41 @@ export function AppShell({ children }: AppShellProps) {
         </nav>
 
         <div className="border-t border-border p-4">
-          <div className="rounded-2xl border border-border bg-background/80 p-3.5 text-xs">
-            <div className="mb-1.5 flex items-center gap-2 font-semibold text-foreground">
-              <ShieldAlert
-                className="h-3.5 w-3.5 text-teal dark:text-mint"
-                aria-hidden="true"
-              />
-              Non-clinical preview shell
+          {hydrated && session ? (
+            <div className="rounded-2xl border border-border bg-background/80 p-3.5 text-xs">
+              <p className="truncate font-semibold text-foreground">
+                {session.displayName || session.email}
+              </p>
+              <p className="truncate text-muted-foreground">{session.email}</p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-3 w-full justify-center"
+                onClick={signOut}
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                Sign out
+              </Button>
             </div>
-            <p className="leading-relaxed text-muted-foreground">
-              Authentication and live AWS persistence begin in Phase 2. No
-              sensor or craving data is fabricated here.
-            </p>
-          </div>
+          ) : (
+            <div className="rounded-2xl border border-border bg-background/80 p-3.5 text-xs">
+              <div className="mb-1.5 flex items-center gap-2 font-semibold text-foreground">
+                <ShieldAlert
+                  className="h-3.5 w-3.5 text-teal dark:text-mint"
+                  aria-hidden="true"
+                />
+                Evidence-informed care
+              </div>
+              <p className="leading-relaxed text-muted-foreground">
+                Sign in to persist your quit plan, dependence reflection, and
+                craving check-ins.
+              </p>
+              <Button asChild size="sm" className="mt-3 w-full">
+                <Link href="/login">Sign in</Link>
+              </Button>
+            </div>
+          )}
         </div>
       </aside>
 
@@ -166,6 +190,18 @@ export function AppShell({ children }: AppShellProps) {
                 Craving Rescue
               </Link>
             </Button>
+            {hydrated && session ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="lg:hidden"
+                onClick={signOut}
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span className="sr-only">Sign out</span>
+              </Button>
+            ) : null}
             <ThemeToggle />
           </div>
         </header>

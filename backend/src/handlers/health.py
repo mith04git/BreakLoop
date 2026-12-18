@@ -1,6 +1,6 @@
 """Health-check Lambda handler for BreakLoop API Gateway."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from breakloop import __version__
@@ -19,7 +19,7 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
             "status": "ok",
             "version": __version__,
             "environment": settings.environment,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "notice": NON_CLINICAL_NOTICE,
         },
     )
