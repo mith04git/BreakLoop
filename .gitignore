@@ -43,8 +43,10 @@ mobile/local.properties
 
 # Environment & Secrets
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+*.sqlite*
+*.db
 *.pem
 *.key
 

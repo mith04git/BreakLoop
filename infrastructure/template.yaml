@@ -37,6 +37,7 @@ Globals:
       Variables:
         ENVIRONMENT: !Ref EnvironmentName
         LOG_LEVEL: INFO
+        LOCAL_DEV_AUTH_ENABLED: "false"
         BEDROCK_ENABLED: "false"
         NOTIFICATION_PROVIDER: aws_ses
         CORS_ALLOW_ORIGIN: !Ref CorsAllowOrigin
