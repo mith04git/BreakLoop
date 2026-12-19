@@ -9,7 +9,7 @@ import pytest
 from breakloop.config import Settings
 from breakloop.craving_analytics import compute_craving_analytics
 from breakloop.integrations import (
-    Phase3StubSupportNotifier,
+    SupportCircleNotifier,
     VulnerabilityInterventionRequest,
     recommend_for_vulnerability_context,
 )
@@ -101,6 +101,48 @@ def _create_all_tables() -> None:
             {"AttributeName": "attempt_key", "KeyType": "RANGE"},
         ],
     )
+    client.create_table(
+        TableName="breakloop-test-wearable-preferences",
+        BillingMode="PAY_PER_REQUEST",
+        AttributeDefinitions=[{"AttributeName": "user_id", "AttributeType": "S"}],
+        KeySchema=[{"AttributeName": "user_id", "KeyType": "HASH"}],
+    )
+    client.create_table(
+        TableName="breakloop-test-trusted-contacts",
+        BillingMode="PAY_PER_REQUEST",
+        AttributeDefinitions=[
+            {"AttributeName": "user_id", "AttributeType": "S"},
+            {"AttributeName": "contact_id", "AttributeType": "S"},
+        ],
+        KeySchema=[
+            {"AttributeName": "user_id", "KeyType": "HASH"},
+            {"AttributeName": "contact_id", "KeyType": "RANGE"},
+        ],
+    )
+    client.create_table(
+        TableName="breakloop-test-support-requests",
+        BillingMode="PAY_PER_REQUEST",
+        AttributeDefinitions=[
+            {"AttributeName": "user_id", "AttributeType": "S"},
+            {"AttributeName": "request_id", "AttributeType": "S"},
+        ],
+        KeySchema=[
+            {"AttributeName": "user_id", "KeyType": "HASH"},
+            {"AttributeName": "request_id", "KeyType": "RANGE"},
+        ],
+    )
+    client.create_table(
+        TableName="breakloop-test-support-events",
+        BillingMode="PAY_PER_REQUEST",
+        AttributeDefinitions=[
+            {"AttributeName": "user_id", "AttributeType": "S"},
+            {"AttributeName": "event_key", "AttributeType": "S"},
+        ],
+        KeySchema=[
+            {"AttributeName": "user_id", "KeyType": "HASH"},
+            {"AttributeName": "event_key", "KeyType": "RANGE"},
+        ],
+    )
 
 
 @pytest.fixture
@@ -115,6 +157,18 @@ def dynamo_repo(monkeypatch: pytest.MonkeyPatch):
     )
     monkeypatch.setenv(
         "DYNAMODB_INTERVENTION_HISTORY_TABLE", "breakloop-test-intervention-history"
+    )
+    monkeypatch.setenv(
+        "DYNAMODB_WEARABLE_PREFERENCES_TABLE", "breakloop-test-wearable-preferences"
+    )
+    monkeypatch.setenv(
+        "DYNAMODB_TRUSTED_CONTACTS_TABLE", "breakloop-test-trusted-contacts"
+    )
+    monkeypatch.setenv(
+        "DYNAMODB_SUPPORT_REQUESTS_TABLE", "breakloop-test-support-requests"
+    )
+    monkeypatch.setenv(
+        "DYNAMODB_SUPPORT_EVENTS_TABLE", "breakloop-test-support-events"
     )
     monkeypatch.setenv("USE_LOCAL_JSON_STORE", "false")
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
@@ -400,7 +454,8 @@ def test_session_lifecycle_idempotent_feedback_access_control_and_dashboard_sync
     fb_body = json.loads(fb_resp["body"])
     assert fb_body["idempotent_replay"] is False
     assert fb_body["support_handoff"]["delivered"] is False
-    assert fb_body["support_handoff"]["backend_implemented"] is False
+    assert fb_body["support_handoff"]["backend_implemented"] is True
+    assert fb_body["support_handoff"]["status"] == "no_accepted_contacts"
 
     # 5. Duplicate submission with same idempotency_key replays safely without duplicate check-ins
     replay_resp = craving_sessions_handler(
@@ -489,7 +544,7 @@ def test_session_lifecycle_idempotent_feedback_access_control_and_dashboard_sync
     assert dash_after_del["total_resisted"] == 0
 
 
-def test_future_integration_contracts() -> None:
+def test_future_integration_contracts(dynamo_repo: DynamoDBRepository) -> None:
     vuln_req = VulnerabilityInterventionRequest(
         user_id="user-x",
         trigger="Social gatherings",
@@ -500,6 +555,9 @@ def test_future_integration_contracts() -> None:
     bundle = recommend_for_vulnerability_context(vuln_req)
     assert len(bundle["recommendations"]) == 8
 
-    handoff = Phase3StubSupportNotifier().prepare_support_handoff("user-x", "sess-1")
+    handoff = SupportCircleNotifier(
+        repo=dynamo_repo, settings=Settings.from_env()
+    ).prepare_support_handoff("user-x", "sess-1")
     assert handoff.delivered is False
-    assert handoff.backend_implemented is False
+    assert handoff.backend_implemented is True
+    assert handoff.status == "no_accepted_contacts"

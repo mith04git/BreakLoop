@@ -49,37 +49,42 @@
 
 ---
 
-## Phase 4 — Explainable Vulnerability, Adaptive Interventions & Festive Shield
+## Phase 4 — Wearable Integration, Personalized Baselines & Explainable Vulnerability Engine (Completed)
 
 **Objectives:**
-- Implement explainable statistical/heuristic vulnerability score combining physiological baseline deltas, check-in patterns, time-of-day, and context on `/insights`.
-- Implement adaptive intervention ranking using past user feedback weights.
-- Implement `/festive-shield` for high-risk winter social contexts (Christmas parties, New Year celebrations, winter weddings): pre-event plan, discreet pocket coping cards, scheduled EventBridge check-ins, and safe-exit cues.
+- Build lightweight Kotlin Android companion app in `mobile/` using Android Health Connect (`HeartRateRecord`, `StepsRecord`, `SleepSessionRecord`, `ExerciseSessionRecord`) with explicit permissions, JSON export, and authenticated ingest client.
+- Implement robust personalized baseline engine (`baseline.py`) using rolling median, MAD, zero-MAD floor, minimum sample gating, activity-aware filtering, stale/missing detection, and strict simulated-data exclusion.
+- Implement explainable vulnerability engine (`vulnerability.py`) combining physiological baseline deviation, mood/stress, sleep, craving history, personal triggers, time-of-day, physical activity, and event context with cooldown-gated check-in suggestions connected to Craving Rescue.
+- Build `/wearable` and `/insights` dashboards plus an isolated 6-scenario engineering demonstration simulator and synthetic benchmark.
 
 **Acceptance Criteria:**
-- Every vulnerability insight lists contributing signals, weights, confidence/data-completeness, and limitations.
-- Integration tests verify Festive Shield schedule creation and cleanup.
+- [x] Every vulnerability insight lists contributing signals, weights, data completeness, signal freshness, excluded signals, and non-clinical limitations.
+- [x] Simulated data and demonstration scenarios never contaminate real user records or baseline calculations.
+- [x] All backend and frontend tests, lint, typecheck, and production build pass cleanly.
 
 ---
 
-## Phase 5 — Trusted Support Circle, Partner Flow & Cessation Resources
+## Phase 5 — Intelligent Trusted Support Circle, Partner Portal & Privacy Settings (Completed)
 
 **Objectives:**
-- Implement `/support-circle` invitation management, explicit contact consent workflow, and instant revocation.
-- Implement `/support-partner` lightweight token-verified partner response portal (`acknowledge`, `on_my_way`, `call_now`).
-- Implement idempotent support request workflow (retry, user cancellation, escalation ladder via EventBridge + SNS/SES, duplicate suppression).
-- Implement `/resources` with verified national/regional quitline directories, NRT educational guidance (non-prescriptive), and emergency support links.
-- Implement `/settings` for privacy controls, data export, and account/data deletion.
+- Implement `/support-circle` contact invitations, primary/backup roles, editing/removal, consent controls, request lifecycle (`requested` → `queued` → `sent` → `acknowledged` → `resolved` / `cancelled` / `expired` / `failed`), idempotency, cooldown, bounded retries, backup escalation, audit history, and local simulated outbox.
+- Implement `/support-partner` single-use short-lived token portal for invitation acceptance/decline, request acknowledgment, unavailable escalation, optional phone call/text links, and conversation completion.
+- Implement Amazon SES notification provider (`boto3`) with minimal-disclosure email templates and honest delivery status reporting.
+- Replace `Phase3StubSupportNotifier` with `SupportCircleNotifier` across Craving Rescue and vulnerability confirmation flows.
+- Implement `/settings` for wearable permissions, Support Circle consent/sharing defaults, contact revocation, and scoped recovery history deletion.
+- Add `TrustedContactsTable` (with `invite_token_hash-index`), `SupportRequestsTable` (with `active_token_hash-index` and conditional optimistic locking), `SupportEventsTable`, and EventBridge timeout/escalation schedule in `infrastructure/template.yaml`.
+- Make wearable integration optional across the platform and clarify unverified boAt Storm hardware status.
 
 **Acceptance Criteria:**
-- Duplicate support trigger calls within cooldown window return existing active request ID without sending duplicate SNS/SES notifications.
-- Revoked contacts immediately lose access to `/support-partner` tokens.
+- [x] Duplicate support trigger calls within cooldown window or matching idempotency keys return existing active request ID without sending duplicate notifications.
+- [x] Concurrent acknowledgments / cancellations are guarded by DynamoDB conditional writes (`ConcurrentStateConflictError`).
+- [x] Revoked contacts, expired tokens, and reused single-use tokens are rejected.
 
 ---
 
-## Phase 6 — Hardening, Accessibility, Observability & Demo Readiness
+## Phase 6 — Festive Shield, Accessibility Hardening & Cloud Deployment Readiness
 
 **Objectives:**
+- Implement `/festive-shield` winter social event planner and EventBridge nudges.
 - Full WCAG 2.1 AA keyboard/screen-reader audit across light and dark themes.
-- CloudWatch structured dashboards, alarms, and SAM deployment verification.
-- End-to-end integration test suite and AWS Winter Hacks 2026 presentation walkthrough.
+- CloudWatch structured dashboards, alarms, and AWS SAM deployment verification (with approval).

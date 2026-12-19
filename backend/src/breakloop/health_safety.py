@@ -23,3 +23,10 @@ RECOMMENDATION_LIMITATION_NOTICE = (
     "Activity rankings use an interpretable weighted heuristic based on your trigger, "
     "craving intensity, and feedback history. This ranking is not clinically validated."
 )
+
+VULNERABILITY_LIMITATION_NOTICE = (
+    "BreakLoop's experimental vulnerability score is an explainable heuristic combining "
+    "self-reported context and optional physiological signals. It is not a clinical "
+    "relapse probability, cannot diagnose cravings from heart rate alone, and does not "
+    "evaluate cardiovascular health."
+)

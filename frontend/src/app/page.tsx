@@ -36,9 +36,9 @@ const CORE_PILLARS = [
   },
   {
     icon: Watch,
-    title: "Wearable Context, Never Assumptions",
+    title: "Optional Wearable Context, Never Required",
     description:
-      "Sync compatible Android Health Connect wearables such as boAt Storm while strictly separating real sensor data from manual or simulated inputs.",
+      "All core cessation tools work without a smartwatch. Optionally log manual readings, run the isolated synthetic stream demo, or import Android Health Connect JSON (boAt Storm hardware sync remains unverified).",
     href: "/wearable",
   },
   {
@@ -128,10 +128,10 @@ export default function LandingPage() {
                   </span>
                 </h1>
                 <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                  BreakLoop pairs calm behavioral coping tools, compatible
-                  wearable context, and consent-based support from the people
-                  you trust—so you can quit smoking without isolating yourself
-                  from life.
+                  BreakLoop pairs calm behavioral coping tools, personalized
+                  quit plans, and consent-based support from people you
+                  trust—with optional wearable context when available—so you can
+                  quit smoking without isolating yourself from life.
                 </p>
               </div>
 
@@ -205,11 +205,13 @@ export default function LandingPage() {
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-foreground">
-                        2. Health Connect Signal Guards
+                        2. Optional Signal &amp; Demo Context
                       </p>
                       <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                        Detects exercise sessions, stale syncs, and missing gaps
-                        before computing baseline shifts.
+                        Core recovery works with zero hardware. Optional manual
+                        logs, isolated stream demos, and unverified Health
+                        Connect import paths keep exercise and stale readings
+                        separated.
                       </p>
                     </div>
                   </div>
@@ -357,6 +359,35 @@ export default function LandingPage() {
             </div>
 
             <SafetyNotice />
+
+            <div className="rounded-2xl border border-border bg-card p-5 text-xs leading-relaxed text-muted-foreground">
+              <p className="font-semibold text-foreground">
+                Prototype implementation &amp; hardware transparency
+              </p>
+              <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
+                <li>
+                  • <strong>Implemented &amp; tested locally:</strong> Auth,
+                  onboarding, quit plan, dashboard, Craving Rescue, explainable
+                  insights, Support Circle, Partner Portal, Resources, and
+                  Settings.
+                </li>
+                <li>
+                  • <strong>Optional wearable integration:</strong> Manual
+                  readings and Android Health Connect JSON/API import; all core
+                  cessation flows work without wearable hardware.
+                </li>
+                <li>
+                  • <strong>Demonstration simulation:</strong> Real-time
+                  synthetic heart-rate stream on <code>/wearable</code>{" "}
+                  isolated from real user baselines.
+                </li>
+                <li>
+                  • <strong>Unverified hardware integration:</strong> Live
+                  boAt Storm heart-rate sync is unavailable on the tested phone
+                  and is not claimed as verified live hardware connectivity.
+                </li>
+              </ul>
+            </div>
           </div>
         </section>
       </main>

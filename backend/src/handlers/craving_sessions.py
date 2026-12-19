@@ -7,7 +7,7 @@ from typing import Any
 from breakloop.auth import authenticate_event
 from breakloop.config import Settings
 from breakloop.health_safety import NON_CLINICAL_NOTICE
-from breakloop.integrations import Phase3StubSupportNotifier
+from breakloop.integrations import SupportCircleNotifier
 from breakloop.interventions import rank_interventions
 from breakloop.repository import BreakLoopRepository, get_repository
 from breakloop.responses import (
@@ -104,7 +104,7 @@ def lambda_handler(
     session_id = _extract_session_id(event)
 
     if method == "POST" and session_id and path.endswith("/feedback"):
-        return _handle_feedback(event, user.user_id, session_id, store)
+        return _handle_feedback(event, user.user_id, session_id, store, settings)
 
     if method == "GET" and not session_id:
         sessions = store.list_craving_sessions(user.user_id, limit=100)
@@ -255,6 +255,7 @@ def _handle_feedback(
     user_id: str,
     session_id: str,
     store: BreakLoopRepository,
+    settings: Settings,
 ) -> dict[str, Any]:
     session = store.get_craving_session(user_id, session_id)
     if not session:
@@ -351,9 +352,18 @@ def _handle_feedback(
         session_id=session_id,
     )
 
+    profile = store.get_user_profile(user_id)
+    display_name = str((profile or {}).get("display_name") or "BreakLoop user")
     support_handoff = (
-        Phase3StubSupportNotifier()
-        .prepare_support_handoff(user_id=user_id, session_id=session_id)
+        SupportCircleNotifier(repo=store, settings=settings)
+        .prepare_support_handoff(
+            user_id=user_id,
+            session_id=session_id,
+            user_name=display_name,
+            trigger_summary=str(updated_session.get("trigger", "")),
+            user_note=str(updated_session.get("notes", "")),
+            idempotency_key=f"craving-fb-{req.idempotency_key}",
+        )
         .model_dump(mode="json")
         if req.needs_additional_support
         else None

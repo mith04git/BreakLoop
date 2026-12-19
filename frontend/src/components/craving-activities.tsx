@@ -568,10 +568,13 @@ function TrustedSupportPrepActivity() {
 
   return (
     <div className="space-y-4 rounded-2xl border border-border bg-background/70 p-5">
-      <div className="rounded-xl border border-amber-300/70 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/35 dark:text-amber-200">
-        Support Circle automated notifications are scheduled for Phase 5.{" "}
-        <strong>No notification has been sent.</strong> You can copy the quick
-        note below to text a trusted friend directly, or open verified quitlines.
+      <div className="rounded-xl border border-teal/35 bg-secondary/40 p-3.5 text-xs leading-relaxed text-foreground">
+        Reach out to an accepted contact in your{" "}
+        <Link href="/support-circle" className="font-semibold underline">
+          Trusted Support Circle
+        </Link>{" "}
+        (requires explicit consent &amp; invitation acceptance), or copy the
+        quick message below to text a friend directly.
       </div>
 
       <div className="rounded-xl border border-border bg-card p-3.5 text-sm text-foreground">
@@ -579,12 +582,15 @@ function TrustedSupportPrepActivity() {
       </div>
 
       <div className="flex flex-wrap gap-2">
+        <Button asChild size="sm">
+          <Link href="/support-circle">Open Support Circle</Link>
+        </Button>
         <Button type="button" variant="outline" size="sm" onClick={copyDraft}>
           <Copy className="h-3.5 w-3.5" aria-hidden="true" />
           {copied ? "Copied message draft" : "Copy message draft"}
         </Button>
         <Button asChild variant="ghost" size="sm">
-          <Link href="/resources">Open Quitlines & Resources</Link>
+          <Link href="/resources">Open Quitlines &amp; Resources</Link>
         </Button>
       </div>
     </div>

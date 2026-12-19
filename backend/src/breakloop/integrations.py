@@ -1,16 +1,24 @@
-"""Modular integration contracts preparing BreakLoop for Phases 4 and 5."""
+"""Modular integration contracts connecting Vulnerability, Craving Rescue, and Support Circle."""
 
+import uuid
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from pydantic import BaseModel, Field
 
+from breakloop.config import Settings
 from breakloop.interventions import rank_interventions
-from breakloop.schemas import DataProvenance, SignalQualityStatus
+from breakloop.repository import BreakLoopRepository
+from breakloop.schemas import (
+    DataProvenance,
+    SignalQualityStatus,
+    SupportRequestCreateRequest,
+)
+from breakloop.support_workflow import create_support_request
 
 
 class WearableCheckInSuggestion(BaseModel):
-    """Contract for Phase 3/4 wearable signal prompting a user craving check-in."""
+    """Contract for optional wearable signal prompting a user craving check-in."""
 
     suggestion_id: str
     user_id: str
@@ -21,7 +29,7 @@ class WearableCheckInSuggestion(BaseModel):
 
 
 class FestiveShieldEventContext(BaseModel):
-    """Contract for Phase 4 Festive Shield event metadata attached to craving rescue."""
+    """Contract for Festive Shield event metadata attached to craving rescue."""
 
     event_id: str
     event_label: str
@@ -30,7 +38,7 @@ class FestiveShieldEventContext(BaseModel):
 
 
 class VulnerabilityInterventionRequest(BaseModel):
-    """Contract for Phase 4 vulnerability engine requesting coping recommendations."""
+    """Contract for vulnerability engine requesting coping recommendations."""
 
     user_id: str
     trigger: str
@@ -40,37 +48,89 @@ class VulnerabilityInterventionRequest(BaseModel):
 
 
 class SupportCircleHandoffStatus(BaseModel):
-    """Honest status returned when Support Circle notification backend is not active yet."""
+    """Actual Support Circle handoff outcome after explicit user authorization."""
 
     user_id: str
     session_id: str | None = None
-    delivered: bool = Field(default=False, frozen=True)
-    backend_implemented: bool = Field(default=False, frozen=True)
-    status: str = "phase_5_pending_no_notification_sent"
-    message: str = (
-        "Support Circle automated notifications are scheduled for Phase 5. "
-        "No message was sent. You can message a trusted friend directly or open Cessation Resources."
-    )
+    request_id: str | None = None
+    delivered: bool
+    is_simulated: bool
+    backend_implemented: bool = Field(default=True, frozen=True)
+    status: str
+    message: str
+    request: dict[str, Any] | None = None
     evaluated_at: datetime
 
 
 class SupportNotifierPort(Protocol):
-    """Protocol implemented in Phase 5 for consent-verified SNS/SES outreach."""
+    """Protocol for user-authorized Support Circle outreach."""
 
     def prepare_support_handoff(
-        self, user_id: str, session_id: str | None = None
+        self,
+        user_id: str,
+        session_id: str | None = None,
+        *,
+        user_name: str = "BreakLoop user",
+        trigger_summary: str = "",
+        user_note: str = "",
+        idempotency_key: str | None = None,
     ) -> SupportCircleHandoffStatus: ...
 
 
-class Phase3StubSupportNotifier:
-    """Explicit stub ensuring Phase 3 never fakes sending trusted-contact alerts."""
+class SupportCircleNotifier:
+    """Functional Support Circle notifier wired into consent & reliability workflow."""
+
+    def __init__(
+        self,
+        *,
+        repo: BreakLoopRepository,
+        settings: Settings,
+    ) -> None:
+        self._repo = repo
+        self._settings = settings
 
     def prepare_support_handoff(
-        self, user_id: str, session_id: str | None = None
+        self,
+        user_id: str,
+        session_id: str | None = None,
+        *,
+        user_name: str = "BreakLoop user",
+        trigger_summary: str = "",
+        user_note: str = "",
+        idempotency_key: str | None = None,
     ) -> SupportCircleHandoffStatus:
+        result = create_support_request(
+            repo=self._repo,
+            settings=self._settings,
+            user_id=user_id,
+            user_name=user_name,
+            req=SupportRequestCreateRequest(
+                idempotency_key=idempotency_key or f"handoff-{session_id or uuid.uuid4().hex[:10]}",
+                craving_session_id=session_id,
+                trigger_summary=trigger_summary,
+                user_note=user_note,
+            ),
+        )
+        req_doc = result.get("request")
+        last_delivery = (req_doc or {}).get("last_delivery") or {}
+        delivery_status = str(last_delivery.get("delivery_status", ""))
+        is_simulated = bool(last_delivery.get("is_simulated", False))
+        delivered = delivery_status in ("accepted_by_ses", "simulated_outbox")
+
+        status = (
+            str(req_doc.get("status"))
+            if req_doc
+            else str(result.get("blocked_reason") or "not_dispatched")
+        )
         return SupportCircleHandoffStatus(
             user_id=user_id,
             session_id=session_id,
+            request_id=req_doc.get("request_id") if req_doc else None,
+            delivered=delivered,
+            is_simulated=is_simulated,
+            status=status,
+            message=str(result.get("message", "")),
+            request=req_doc,
             evaluated_at=datetime.now(UTC),
         )
 
@@ -82,7 +142,7 @@ def recommend_for_vulnerability_context(
     motivations: list[str] | None = None,
     history: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Modular entry point allowing Phase 4 vulnerability scoring to fetch ranked activities."""
+    """Modular entry point allowing vulnerability scoring to fetch ranked activities."""
     return rank_interventions(
         trigger=request.trigger,
         intensity=request.estimated_intensity,

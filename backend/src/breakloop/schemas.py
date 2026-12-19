@@ -3,7 +3,7 @@
 from datetime import date, datetime
 from enum import Enum
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class DataProvenance(str, Enum):
@@ -26,12 +26,30 @@ class SignalQualityStatus(str, Enum):
 class SupportRequestStatus(str, Enum):
     """Lifecycle states for consent-based support outreach."""
 
-    PENDING = "pending"
+    REQUESTED = "requested"
+    QUEUED = "queued"
     SENT = "sent"
     ACKNOWLEDGED = "acknowledged"
+    RESOLVED = "resolved"
     CANCELLED = "cancelled"
-    ESCALATED = "escalated"
     EXPIRED = "expired"
+    FAILED = "failed"
+
+
+class ContactRole(str, Enum):
+    """Priority tier of a trusted contact."""
+
+    PRIMARY = "primary"
+    BACKUP = "backup"
+
+
+class ContactInvitationStatus(str, Enum):
+    """Consent and invitation states for trusted contacts."""
+
+    PENDING = "pending"
+    ACCEPTED = "accepted"
+    DECLINED = "declined"
+    REVOKED = "revoked"
 
 
 class CurrencyCode(str, Enum):
@@ -303,6 +321,225 @@ class InterventionFeedbackRequest(BaseModel):
     would_use_again: bool
     needs_additional_support: bool = False
     duration_seconds: int = Field(default=0, ge=0, le=3600)
+
+
+class SensorRecordInput(BaseModel):
+    """Single wearable or manual physiological observation (BP/HRV/SpO2 never required)."""
+
+    source_record_id: str | None = Field(default=None, max_length=120)
+    recorded_at: datetime
+    heart_rate_bpm: int | None = Field(default=None, ge=30, le=220)
+    steps: int | None = Field(default=None, ge=0, le=100000)
+    sleep_minutes: int | None = Field(default=None, ge=1, le=1440)
+    in_exercise: bool = False
+    exercise_label: str | None = Field(default=None, max_length=80)
+    source_app: str = Field(default="manual_web", min_length=1, max_length=120)
+    provenance: DataProvenance = DataProvenance.MANUAL_ENTRY
+
+    @model_validator(mode="after")
+    def require_at_least_one_metric(self) -> "SensorRecordInput":
+        if (
+            self.heart_rate_bpm is None
+            and self.steps is None
+            and self.sleep_minutes is None
+        ):
+            raise ValueError(
+                "At least one of heart_rate_bpm, steps, or sleep_minutes is required."
+            )
+        return self
+
+
+class SensorIngestBatchRequest(BaseModel):
+    """Batch ingestion request for Health Connect imports, manual logs, or isolated demo data."""
+
+    provenance: DataProvenance | None = None
+    device_label: str = Field(default="BreakLoop Web", min_length=1, max_length=120)
+    records: list[SensorRecordInput] = Field(min_length=1, max_length=250)
+
+
+class WearablePreferencesUpdateRequest(BaseModel):
+    """User-controlled wearable data source and check-in prompt preferences."""
+
+    preferred_source: DataProvenance = DataProvenance.MANUAL_ENTRY
+    auto_checkin_prompts_enabled: bool = True
+    cooldown_minutes: int = Field(default=90, ge=15, le=720)
+    stale_threshold_minutes: int = Field(default=120, ge=30, le=1440)
+    device_label: str = Field(default="boAt Storm / Health Connect", max_length=120)
+
+
+class VulnerabilityAssessRequest(BaseModel):
+    """Inputs for explainable vulnerability assessment."""
+
+    mood: str | None = Field(default=None, max_length=40)
+    stress_level: int | None = Field(default=None, ge=1, le=10)
+    current_trigger: str | None = Field(default=None, max_length=80)
+    event_context: str | None = Field(default=None, max_length=120)
+    include_simulated: bool = False
+
+
+class CheckInPromptOutcome(str, Enum):
+    """User response to an adaptive vulnerability check-in prompt."""
+
+    CONFIRMED = "confirmed"
+    DISMISSED = "dismissed"
+
+
+class CheckInPromptFeedbackRequest(BaseModel):
+    """Record user confirmation or dismissal of a vulnerability check-in prompt."""
+
+    assessment_id: str = Field(min_length=1, max_length=64)
+    outcome: CheckInPromptOutcome
+    dismiss_reason: str = Field(default="", max_length=200)
+
+
+class SimulationScenarioId(str, Enum):
+    """Six labelled interactive engineering demonstration scenarios."""
+
+    NORMAL_ROUTINE = "normal_routine"
+    EXERCISE_ELEVATION = "exercise_elevation"
+    FESTIVE_TRIGGER = "festive_trigger"
+    STALE_OR_MISSING = "stale_or_missing"
+    ELEVATED_CONFIRMED_CRAVING = "elevated_confirmed_craving"
+    DISMISSED_COOLDOWN = "dismissed_cooldown"
+
+
+class SimulationRunRequest(BaseModel):
+    """Run an isolated engineering simulation without contaminating real records."""
+
+    scenario_id: SimulationScenarioId
+
+
+class StreamPromptHistoryItem(BaseModel):
+    """In-memory prompt history entry passed during an isolated stream simulation."""
+
+    prompt_outcome: CheckInPromptOutcome
+    prompt_feedback_at: datetime
+
+
+class StreamVulnerabilityAssessRequest(BaseModel):
+    """Evaluate a live synthetic sensor stream through the real baseline & vulnerability engines."""
+
+    records: list[SensorRecordInput] = Field(min_length=1, max_length=200)
+    mood: str | None = Field(default=None, max_length=40)
+    stress_level: int | None = Field(default=None, ge=1, le=10)
+    current_trigger: str | None = Field(default=None, max_length=80)
+    event_context: str | None = Field(default=None, max_length=120)
+    prompt_history: list[StreamPromptHistoryItem] = Field(default_factory=list, max_length=20)
+    confirm_craving: bool = False
+    authorize_support_circle: bool = False
+
+
+class TrustedContactCreateRequest(BaseModel):
+    """Add a trusted friend or family member to Support Circle."""
+
+    name: str = Field(min_length=1, max_length=80)
+    relationship: str = Field(min_length=1, max_length=60)
+    email: str = Field(min_length=5, max_length=120)
+    role: ContactRole = ContactRole.PRIMARY
+    notify_on_explicit_request: bool = True
+    share_trigger_context: bool = False
+    share_user_phone: bool = False
+    user_phone: str | None = Field(default=None, max_length=32)
+
+    @field_validator("name", "relationship")
+    @classmethod
+    def strip_text(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Field cannot be blank.")
+        return cleaned
+
+    @field_validator("email")
+    @classmethod
+    def validate_contact_email(cls, value: str) -> str:
+        cleaned = value.strip().lower()
+        if "@" not in cleaned or "." not in cleaned.split("@", 1)[-1]:
+            raise ValueError("Please enter a valid contact email address.")
+        return cleaned
+
+
+class TrustedContactUpdateRequest(BaseModel):
+    """Edit contact details, role, or information-sharing consent controls."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=80)
+    relationship: str | None = Field(default=None, min_length=1, max_length=60)
+    role: ContactRole | None = None
+    notify_on_explicit_request: bool | None = None
+    share_trigger_context: bool | None = None
+    share_user_phone: bool | None = None
+    user_phone: str | None = Field(default=None, max_length=32)
+
+
+class SupportRequestCreateRequest(BaseModel):
+    """Explicit user-authorized craving support request."""
+
+    idempotency_key: str | None = Field(default=None, min_length=4, max_length=120)
+    craving_session_id: str | None = Field(default=None, max_length=64)
+    trigger_summary: str = Field(default="", max_length=80)
+    user_note: str = Field(default="", max_length=300)
+    share_contact_phone: bool = False
+
+
+class PartnerInviteAction(str, Enum):
+    """Actions a contact can take on a pending invitation."""
+
+    ACCEPT = "accept"
+    DECLINE = "decline"
+
+
+class PartnerInviteDecisionRequest(BaseModel):
+    """Single-use token decision to accept or decline a Support Circle invitation."""
+
+    token: str = Field(min_length=16, max_length=256)
+    decision: PartnerInviteAction
+
+
+class PartnerRequestActionType(str, Enum):
+    """Actions an accepted contact can take on an active support request."""
+
+    ACKNOWLEDGE_AVAILABLE = "acknowledge_available"
+    UNAVAILABLE = "unavailable"
+    COMPLETE = "complete"
+
+
+class PartnerSupportActionRequest(BaseModel):
+    """Token-authenticated response from a Support Partner."""
+
+    token: str = Field(min_length=16, max_length=256)
+    action: PartnerRequestActionType
+    note: str = Field(default="", max_length=300)
+
+
+class SupportInteractionFeedbackRequest(BaseModel):
+    """Post-support interaction feedback from the user."""
+
+    helped: bool
+    conversation_quality: int = Field(ge=1, le=5)
+    note: str = Field(default="", max_length=300)
+
+
+class PrivacySettingsUpdateRequest(BaseModel):
+    """Privacy, wearable consent, and Support Circle notification preferences."""
+
+    wearable_sync_enabled: bool = True
+    support_circle_enabled: bool = True
+    allow_backup_escalation: bool = True
+    share_trigger_context_default: bool = False
+    share_user_phone_default: bool = False
+    user_phone: str | None = Field(default=None, max_length=32)
+    support_cooldown_minutes: int = Field(default=30, ge=5, le=240)
+    request_expiry_minutes: int = Field(default=60, ge=15, le=360)
+    escalation_timeout_minutes: int = Field(default=10, ge=1, le=60)
+
+
+class RecoveryHistoryDeleteScope(str, Enum):
+    """Scoped deletion choices on /settings."""
+
+    SENSOR_RECORDS = "sensor_records"
+    CRAVING_SESSIONS = "craving_sessions"
+    VULNERABILITY_HISTORY = "vulnerability_history"
+    SUPPORT_HISTORY = "support_history"
+    ALL_RECOVERY_DATA = "all_recovery_data"
 
 
 class HealthDisclaimerResponse(BaseModel):

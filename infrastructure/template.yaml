@@ -16,6 +16,15 @@ Parameters:
   CorsAllowOrigin:
     Type: String
     Default: http://localhost:3000
+  SesSenderEmail:
+    Type: String
+    Default: ""
+  SupportLinkBaseUrl:
+    Type: String
+    Default: http://localhost:3000/support-partner
+
+Conditions:
+  IsProd: !Equals [!Ref EnvironmentName, prod]
 
 Globals:
   Function:
@@ -29,11 +38,20 @@ Globals:
         ENVIRONMENT: !Ref EnvironmentName
         LOG_LEVEL: INFO
         BEDROCK_ENABLED: "false"
+        NOTIFICATION_PROVIDER: aws_ses
+        SES_SENDER_EMAIL: !Ref SesSenderEmail
+        SUPPORT_LINK_BASE_URL: !Ref SupportLinkBaseUrl
         DYNAMODB_USERS_TABLE: !Ref UsersTable
         DYNAMODB_QUIT_PLANS_TABLE: !Ref QuitPlansTable
         DYNAMODB_CHECKINS_TABLE: !Ref CheckInsTable
         DYNAMODB_CRAVING_SESSIONS_TABLE: !Ref CravingSessionsTable
         DYNAMODB_INTERVENTION_HISTORY_TABLE: !Ref InterventionHistoryTable
+        DYNAMODB_WEARABLE_SIGNALS_TABLE: !Ref WearableSignalsTable
+        DYNAMODB_VULNERABILITY_HISTORY_TABLE: !Ref VulnerabilityHistoryTable
+        DYNAMODB_WEARABLE_PREFERENCES_TABLE: !Ref WearablePreferencesTable
+        DYNAMODB_TRUSTED_CONTACTS_TABLE: !Ref TrustedContactsTable
+        DYNAMODB_SUPPORT_REQUESTS_TABLE: !Ref SupportRequestsTable
+        DYNAMODB_SUPPORT_EVENTS_TABLE: !Ref SupportEventsTable
 
 Resources:
   # ----------------------------------------------------------------------------
@@ -189,6 +207,128 @@ Resources:
         - AttributeName: attempt_key
           KeyType: RANGE
 
+  WearableSignalsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub breakloop-${EnvironmentName}-wearable-signals
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: user_id
+          AttributeType: S
+        - AttributeName: signal_key
+          AttributeType: S
+      KeySchema:
+        - AttributeName: user_id
+          KeyType: HASH
+        - AttributeName: signal_key
+          KeyType: RANGE
+
+  WearablePreferencesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub breakloop-${EnvironmentName}-wearable-preferences
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: user_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: user_id
+          KeyType: HASH
+
+  VulnerabilityHistoryTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub breakloop-${EnvironmentName}-vulnerability-history
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: user_id
+          AttributeType: S
+        - AttributeName: assessment_key
+          AttributeType: S
+      KeySchema:
+        - AttributeName: user_id
+          KeyType: HASH
+        - AttributeName: assessment_key
+          KeyType: RANGE
+
+  TrustedContactsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub breakloop-${EnvironmentName}-trusted-contacts
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: user_id
+          AttributeType: S
+        - AttributeName: contact_id
+          AttributeType: S
+        - AttributeName: invite_token_hash
+          AttributeType: S
+      KeySchema:
+        - AttributeName: user_id
+          KeyType: HASH
+        - AttributeName: contact_id
+          KeyType: RANGE
+      GlobalSecondaryIndexes:
+        - IndexName: invite_token_hash-index
+          KeySchema:
+            - AttributeName: invite_token_hash
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  SupportRequestsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub breakloop-${EnvironmentName}-support-requests
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: user_id
+          AttributeType: S
+        - AttributeName: request_id
+          AttributeType: S
+        - AttributeName: active_token_hash
+          AttributeType: S
+      KeySchema:
+        - AttributeName: user_id
+          KeyType: HASH
+        - AttributeName: request_id
+          KeyType: RANGE
+      GlobalSecondaryIndexes:
+        - IndexName: active_token_hash-index
+          KeySchema:
+            - AttributeName: active_token_hash
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  SupportEventsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub breakloop-${EnvironmentName}-support-events
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: user_id
+          AttributeType: S
+        - AttributeName: event_key
+          AttributeType: S
+      KeySchema:
+        - AttributeName: user_id
+          KeyType: HASH
+        - AttributeName: event_key
+          KeyType: RANGE
+
   # ----------------------------------------------------------------------------
   # Lambda Functions
   # ----------------------------------------------------------------------------
@@ -337,6 +477,21 @@ Resources:
             TableName: !Ref CheckInsTable
         - DynamoDBReadPolicy:
             TableName: !Ref QuitPlansTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref UsersTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref TrustedContactsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref WearablePreferencesTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SupportRequestsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SupportEventsTable
+        - Statement:
+            Effect: Allow
+            Action:
+              - ses:SendEmail
+            Resource: "*"
       Events:
         ListSessions:
           Type: HttpApi
@@ -445,6 +600,19 @@ Resources:
             TableName: !Ref CravingSessionsTable
         - DynamoDBReadPolicy:
             TableName: !Ref InterventionHistoryTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref UsersTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref TrustedContactsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SupportRequestsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SupportEventsTable
+        - Statement:
+            Effect: Allow
+            Action:
+              - ses:SendEmail
+            Resource: "*"
       Events:
         GetAnalytics:
           Type: HttpApi
@@ -453,9 +621,324 @@ Resources:
             Path: /api/v1/craving-analytics
             Method: GET
 
-  # Phase 3+: Add WearableSignals table and Health Connect ingestion Lambda
-  # Phase 4+: Add Amazon EventBridge Bus & Rules for Festive Shield / Support Request escalation
-  # Phase 5+: Add SupportCircle / SupportRequests tables and Amazon SNS/SES outreach
+  WearablesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub breakloop-${EnvironmentName}-wearables
+      CodeUri: ../backend/src/
+      Handler: handlers.wearables.lambda_handler
+      Description: Sensor ingestion, baseline calculation, preferences, and record deletion.
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref WearableSignalsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref WearablePreferencesTable
+      Events:
+        IngestWearables:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/wearables/ingest
+            Method: POST
+        ListWearableRecords:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/wearables/records
+            Method: GET
+        ClearWearableRecords:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/wearables/records
+            Method: DELETE
+        DeleteWearableRecord:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/wearables/records/{record_id}
+            Method: DELETE
+        GetWearableBaseline:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/wearables/baseline
+            Method: GET
+        GetWearablePreferences:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/wearables/preferences
+            Method: GET
+        PutWearablePreferences:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/wearables/preferences
+            Method: PUT
+
+  VulnerabilityFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub breakloop-${EnvironmentName}-vulnerability
+      CodeUri: ../backend/src/
+      Handler: handlers.vulnerability.lambda_handler
+      Description: Explainable vulnerability assessment, check-in feedback, and isolated simulator.
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref VulnerabilityHistoryTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref WearableSignalsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref WearablePreferencesTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref QuitPlansTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref CravingSessionsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref InterventionHistoryTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref UsersTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref TrustedContactsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SupportRequestsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SupportEventsTable
+        - Statement:
+            Effect: Allow
+            Action:
+              - ses:SendEmail
+            Resource: "*"
+      Events:
+        AssessVulnerability:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/vulnerability/assess
+            Method: POST
+        AssessStreamVulnerability:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/vulnerability/assess-stream
+            Method: POST
+        GetVulnerabilityHistory:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/vulnerability/history
+            Method: GET
+        PostCheckinFeedback:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/vulnerability/checkin-feedback
+            Method: POST
+        RunSimulation:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/vulnerability/simulate
+            Method: POST
+
+  SupportCircleFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub breakloop-${EnvironmentName}-support-circle
+      CodeUri: ../backend/src/
+      Handler: handlers.support_circle.lambda_handler
+      Description: Consent-gated Trusted Support Circle contacts, requests, escalation, and SES outreach.
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TrustedContactsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SupportRequestsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SupportEventsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref UsersTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref WearablePreferencesTable
+        - Statement:
+            Effect: Allow
+            Action:
+              - ses:SendEmail
+            Resource: "*"
+      Events:
+        ListContacts:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/support-circle/contacts
+            Method: GET
+        InviteContact:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/support-circle/contacts
+            Method: POST
+        UpdateContact:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/support-circle/contacts/{contact_id}
+            Method: PATCH
+        DeleteContact:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/support-circle/contacts/{contact_id}
+            Method: DELETE
+        RevokeContact:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/support-circle/contacts/{contact_id}/revoke
+            Method: POST
+        ListRequests:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/support-circle/requests
+            Method: GET
+        CreateRequest:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/support-circle/requests
+            Method: POST
+        CancelRequest:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/support-circle/requests/{request_id}/cancel
+            Method: POST
+        RetryRequest:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/support-circle/requests/{request_id}/retry
+            Method: POST
+        EscalateRequest:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/support-circle/requests/{request_id}/escalate
+            Method: POST
+        RequestFeedback:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/support-circle/requests/{request_id}/feedback
+            Method: POST
+        EscalationSweepSchedule:
+          Type: Schedule
+          Properties:
+            Schedule: rate(5 minutes)
+            Enabled: !If [IsProd, true, false]
+            Description: Periodic EventBridge sweep for support request timeout and backup escalation.
+
+  SupportPartnerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub breakloop-${EnvironmentName}-support-partner
+      CodeUri: ../backend/src/
+      Handler: handlers.support_partner.lambda_handler
+      Description: Single-use token-verified Support Partner invitation and response portal.
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TrustedContactsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SupportRequestsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SupportEventsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref WearablePreferencesTable
+        - Statement:
+            Effect: Allow
+            Action:
+              - ses:SendEmail
+            Resource: "*"
+      Events:
+        InspectInvite:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/support-partner/invite
+            Method: GET
+            Auth:
+              Authorizer: NONE
+        DecideInvite:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/support-partner/invite
+            Method: POST
+            Auth:
+              Authorizer: NONE
+        InspectRequest:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/support-partner/request
+            Method: GET
+            Auth:
+              Authorizer: NONE
+        RespondRequest:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/support-partner/respond
+            Method: POST
+            Auth:
+              Authorizer: NONE
+
+  SettingsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub breakloop-${EnvironmentName}-settings
+      CodeUri: ../backend/src/
+      Handler: handlers.settings.lambda_handler
+      Description: Privacy, consent preferences, contact revocation, and recovery history deletion.
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref WearablePreferencesTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref WearableSignalsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CravingSessionsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref InterventionHistoryTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref VulnerabilityHistoryTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CheckInsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TrustedContactsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SupportRequestsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SupportEventsTable
+      Events:
+        GetPrivacy:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/settings/privacy
+            Method: GET
+        PutPrivacy:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/settings/privacy
+            Method: PUT
+        DeleteRecoveryHistory:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/settings/recovery-history
+            Method: DELETE
 
 Outputs:
   HttpApiUrl:

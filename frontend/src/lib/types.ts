@@ -253,10 +253,13 @@ export interface InterventionAttempt {
 export interface SupportCircleHandoffStatus {
   user_id: string;
   session_id: string | null;
+  request_id?: string | null;
   delivered: boolean;
+  is_simulated?: boolean;
   backend_implemented: boolean;
   status: string;
   message: string;
+  request?: SupportRequestRecord | null;
   evaluated_at: string;
 }
 
@@ -301,4 +304,336 @@ export interface CravingAnalytics {
     message: string;
   };
   notice: string;
+}
+
+export type DataProvenance =
+  | "real_health_connect"
+  | "manual_entry"
+  | "simulated_dev";
+
+export type SignalQualityStatus =
+  | "valid"
+  | "stale"
+  | "missing"
+  | "exercise_confounded";
+
+export interface SensorRecord {
+  user_id: string;
+  record_id: string;
+  signal_key: string;
+  source_record_id: string | null;
+  recorded_at: string;
+  heart_rate_bpm: number | null;
+  steps: number | null;
+  sleep_minutes: number | null;
+  in_exercise: boolean;
+  exercise_label: string | null;
+  source_app: string;
+  provenance: DataProvenance;
+  is_medical_reading: boolean;
+  ingested_at: string;
+}
+
+export interface WearablePreferences {
+  user_id: string;
+  preferred_source: DataProvenance;
+  auto_checkin_prompts_enabled: boolean;
+  cooldown_minutes: number;
+  stale_threshold_minutes: number;
+  device_label: string;
+  last_sync_at: string | null;
+  last_sync_source: DataProvenance | null;
+  last_sync_status: string;
+  updated_at: string | null;
+}
+
+export interface PhysiologicalBaseline {
+  baseline_ready: boolean;
+  cold_start: boolean;
+  min_samples_required: number;
+  resting_sample_count: number;
+  exercise_hr_excluded_count: number;
+  simulated_excluded_count: number;
+  includes_simulated_data: boolean;
+  rolling_median_hr: number | null;
+  mad_hr: number | null;
+  effective_scale_bpm: number | null;
+  zero_mad_fallback: boolean;
+  latest_hr_bpm: number | null;
+  latest_hr_at: string | null;
+  minutes_since_last_hr: number | null;
+  signal_quality: SignalQualityStatus;
+  robust_z_score: number | null;
+  is_physiological_anomaly: boolean;
+  latest_sleep_minutes: number | null;
+  steps_last_24h: number;
+  status_message: string;
+  limitation_notice: string;
+}
+
+export interface ContributingFactor {
+  factor: string;
+  label: string;
+  weight: number;
+  normalized_value: number;
+  contribution_points: number;
+  explanation: string;
+}
+
+export interface VulnerabilityAssessment {
+  experimental_score: number;
+  level: "low" | "moderate" | "elevated";
+  is_clinical_relapse_prediction: boolean;
+  can_diagnose_craving: boolean;
+  auto_contact_triggered: boolean;
+  data_completeness: {
+    percentage: number;
+    label: "limited" | "partial" | "good";
+    active_factors: number;
+    total_possible_factors: number;
+  };
+  signal_freshness: SignalQualityStatus;
+  baseline_summary: PhysiologicalBaseline;
+  contributing_factors: ContributingFactor[];
+  excluded_factors: string[];
+  human_explanation: string;
+  suggested_next_action: string;
+  suggested_next_action_text: string;
+  suggest_checkin: boolean;
+  checkin_prefill: {
+    trigger: string;
+    estimated_intensity: number;
+    mood: string;
+    event_context: string | null;
+  };
+  cooldown: {
+    in_cooldown: boolean;
+    cooldown_until: string | null;
+    reason: string | null;
+  };
+  notice: string;
+}
+
+export interface VulnerabilityHistoryItem {
+  assessment_id: string;
+  evaluated_at: string;
+  includes_simulated: boolean;
+  experimental_score: number;
+  level: "low" | "moderate" | "elevated";
+  signal_freshness: SignalQualityStatus;
+  human_explanation: string;
+  suggest_checkin: boolean;
+  prompt_outcome: "confirmed" | "dismissed" | null;
+  prompt_feedback_at: string | null;
+  dismiss_reason: string | null;
+}
+
+export type SimulationScenarioId =
+  | "normal_routine"
+  | "exercise_elevation"
+  | "festive_trigger"
+  | "stale_or_missing"
+  | "elevated_confirmed_craving"
+  | "dismissed_cooldown";
+
+export interface SimulationResult {
+  is_simulation: boolean;
+  contaminated_real_baseline: boolean;
+  scenario_id: SimulationScenarioId;
+  scenario_title: string;
+  assessment: VulnerabilityAssessment;
+}
+
+export interface SensorRecordInput {
+  source_record_id?: string | null;
+  recorded_at: string;
+  heart_rate_bpm?: number | null;
+  steps?: number | null;
+  sleep_minutes?: number | null;
+  in_exercise: boolean;
+  exercise_label?: string | null;
+  source_app: string;
+  provenance: DataProvenance;
+}
+
+export interface StreamVulnerabilityResponse {
+  is_simulation: boolean;
+  is_physical_smartwatch: boolean;
+  contaminated_real_records: boolean;
+  assessment: VulnerabilityAssessment;
+  craving_rescue?: {
+    open_craving_rescue: boolean;
+    prefill: {
+      trigger: string;
+      estimated_intensity: number;
+      mood: string;
+      event_context: string | null;
+    };
+    recommendation_bundle: RecommendationBundle;
+  };
+  support_handoff?: SupportCircleHandoffStatus;
+}
+
+export type ContactRole = "primary" | "backup";
+
+export type ContactInvitationStatus =
+  | "pending"
+  | "accepted"
+  | "declined"
+  | "revoked";
+
+export type SupportRequestStatus =
+  | "requested"
+  | "queued"
+  | "sent"
+  | "acknowledged"
+  | "resolved"
+  | "cancelled"
+  | "expired"
+  | "failed";
+
+export interface NotificationDeliveryInfo {
+  provider: string;
+  delivery_status: string;
+  is_simulated: boolean;
+  message_id: string | null;
+  error_message: string | null;
+  sent_at: string;
+  ambiguous_failure?: boolean;
+}
+
+export interface TrustedContact {
+  user_id: string;
+  contact_id: string;
+  inviter_name: string;
+  name: string;
+  relationship: string;
+  email: string;
+  role: ContactRole;
+  invitation_status: ContactInvitationStatus;
+  notify_on_explicit_request: boolean;
+  share_trigger_context: boolean;
+  share_user_phone: boolean;
+  user_phone: string | null;
+  invite_expires_at: string;
+  last_delivery?: NotificationDeliveryInfo;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SupportRequestRecord {
+  user_id: string;
+  request_id: string;
+  intervention_id: string;
+  idempotency_key: string;
+  craving_session_id: string | null;
+  user_name: string;
+  trigger_summary: string;
+  user_note: string;
+  shared_user_phone: string | null;
+  status: SupportRequestStatus;
+  version: number;
+  retry_count: number;
+  retry_eligible?: boolean;
+  escalated_to_backup: boolean;
+  active_contact_id?: string;
+  active_contact_name?: string;
+  active_contact_role?: ContactRole;
+  last_delivery?: NotificationDeliveryInfo;
+  expires_at: string;
+  created_at: string;
+  updated_at: string;
+  interaction_feedback?: {
+    helped: boolean;
+    conversation_quality: number;
+    note: string;
+    submitted_at: string;
+  } | null;
+}
+
+export interface SupportEventRecord {
+  event_id: string;
+  request_id: string | null;
+  event_type: string;
+  detail: string;
+  created_at: string;
+}
+
+export interface SimulatedOutboxEmail {
+  message_id: string;
+  recipient_email: string;
+  recipient_name: string;
+  subject: string;
+  body_text: string;
+  category: string;
+  action_url: string | null;
+  provider: string;
+  delivery_status: string;
+  is_simulated: boolean;
+  created_at: string;
+}
+
+export interface PrivacySettings {
+  owner_user_id: string;
+  wearable_sync_enabled: boolean;
+  support_circle_enabled: boolean;
+  allow_backup_escalation: boolean;
+  share_trigger_context_default: boolean;
+  share_user_phone_default: boolean;
+  user_phone: string | null;
+  support_cooldown_minutes: number;
+  request_expiry_minutes: number;
+  escalation_timeout_minutes: number;
+  updated_at: string | null;
+}
+
+export type RecoveryHistoryDeleteScope =
+  | "sensor_records"
+  | "craving_sessions"
+  | "vulnerability_history"
+  | "support_history"
+  | "all_recovery_data";
+
+export interface PartnerInviteView {
+  contact_id: string;
+  inviter_name: string;
+  contact_name: string;
+  relationship: string;
+  role: ContactRole;
+  expires_at: string;
+}
+
+export interface PartnerRequestView {
+  request_id: string;
+  user_name: string;
+  contact_name: string;
+  status: SupportRequestStatus;
+  token_type: "response" | "completion";
+  trigger_summary: string | null;
+  user_note: string | null;
+  shared_user_phone: string | null;
+  expires_at: string;
+}
+
+export interface SyntheticBenchmarkResult {
+  is_clinical_validation: boolean;
+  dataset_type: string;
+  total_scenarios: number;
+  naive_threshold_hr_gt_95: {
+    accuracy: number;
+    false_positives: number;
+    false_negatives: number;
+  };
+  breakloop_explainable_engine: {
+    accuracy: number;
+    false_positives: number;
+    false_negatives: number;
+  };
+  scenarios: Array<{
+    scenario: string;
+    expected_alert: boolean;
+    naive_hr_gt_95_alert: boolean;
+    breakloop_alert: boolean;
+    breakloop_score: number;
+  }>;
 }

@@ -40,6 +40,11 @@ from handlers.local_auth import handle_local_auth
 from handlers.onboarding import lambda_handler as onboarding_handler
 from handlers.quit_plan import lambda_handler as quit_plan_handler
 from handlers.recommendations import lambda_handler as recommendations_handler
+from handlers.settings import lambda_handler as settings_handler
+from handlers.support_circle import lambda_handler as support_circle_handler
+from handlers.support_partner import lambda_handler as support_partner_handler
+from handlers.vulnerability import lambda_handler as vulnerability_handler
+from handlers.wearables import lambda_handler as wearables_handler
 
 
 class LocalApiHandler(BaseHTTPRequestHandler):
@@ -96,6 +101,16 @@ class LocalApiHandler(BaseHTTPRequestHandler):
             resp = intervention_attempts_handler(event, None, repo=repo)
         elif path == "/api/v1/craving-analytics":
             resp = craving_analytics_handler(event, None, repo=repo)
+        elif path.startswith("/api/v1/wearables/"):
+            resp = wearables_handler(event, None, repo=repo)
+        elif path.startswith("/api/v1/vulnerability/"):
+            resp = vulnerability_handler(event, None, repo=repo)
+        elif path.startswith("/api/v1/support-circle/"):
+            resp = support_circle_handler(event, None, repo=repo)
+        elif path.startswith("/api/v1/support-partner/"):
+            resp = support_partner_handler(event, None, repo=repo)
+        elif path.startswith("/api/v1/settings/"):
+            resp = settings_handler(event, None, repo=repo)
         else:
             resp = error_response(404, "not_found", f"Route {method} {path} not found.")
 

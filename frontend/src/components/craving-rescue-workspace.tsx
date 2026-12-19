@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   Activity,
   CheckCircle2,
@@ -63,6 +64,12 @@ function createIdempotencyKey(attemptId: string): string {
 }
 
 function CravingRescueInner() {
+  const searchParams = useSearchParams();
+  const prefilledTrigger = searchParams.get("trigger");
+  const prefilledIntensity = searchParams.get("intensity");
+  const prefilledMood = searchParams.get("mood");
+  const prefilledEventContext = searchParams.get("event_context");
+
   const [activeTab, setActiveTab] = React.useState<"rescue" | "analytics">(
     "rescue"
   );
@@ -79,11 +86,22 @@ function CravingRescueInner() {
   const [step, setStep] = React.useState<RescueStep>("intake");
 
   // Intake form
-  const [intensity, setIntensity] = React.useState(6);
-  const [trigger, setTrigger] = React.useState("Work stress");
-  const [mood, setMood] = React.useState("stressed");
+  const parsedPrefillIntensity = Number(prefilledIntensity);
+  const [intensity, setIntensity] = React.useState(
+    !Number.isNaN(parsedPrefillIntensity) &&
+      parsedPrefillIntensity >= 1 &&
+      parsedPrefillIntensity <= 10
+      ? parsedPrefillIntensity
+      : 6
+  );
+  const [trigger, setTrigger] = React.useState(
+    prefilledTrigger || "Work stress"
+  );
+  const [mood, setMood] = React.useState(prefilledMood || "stressed");
   const [notes, setNotes] = React.useState("");
-  const [eventContext, setEventContext] = React.useState("");
+  const [eventContext, setEventContext] = React.useState(
+    prefilledEventContext || ""
+  );
   const [startingSession, setStartingSession] = React.useState(false);
   const [sessionError, setSessionError] = React.useState<string | null>(null);
 
@@ -922,8 +940,26 @@ function CravingRescueInner() {
               </CardHeader>
               <CardContent className="space-y-4">
                 {supportHandoff ? (
-                  <div className="rounded-xl border border-amber-300/70 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/35 dark:text-amber-200">
-                    {supportHandoff.message}
+                  <div className="space-y-2 rounded-xl border border-teal/35 bg-card p-3.5 text-xs leading-relaxed text-foreground">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="outline">
+                        Support status: {supportHandoff.status}
+                      </Badge>
+                      {supportHandoff.request_id ? (
+                        <span className="font-mono text-muted-foreground">
+                          {supportHandoff.request_id}
+                        </span>
+                      ) : null}
+                      {supportHandoff.is_simulated ? (
+                        <Badge variant="outline">Simulated local outbox</Badge>
+                      ) : null}
+                    </div>
+                    <p>{supportHandoff.message}</p>
+                    <Button asChild variant="outline" size="sm">
+                      <Link href="/support-circle">
+                        Manage Support Request
+                      </Link>
+                    </Button>
                   </div>
                 ) : null}
 
