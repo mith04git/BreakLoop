@@ -96,7 +96,7 @@ def lambda_handler(
             return error_response(
                 422,
                 "invalid_scope",
-                "Valid deletion scope is required (sensor_records, craving_sessions, vulnerability_history, support_history, all_recovery_data).",
+                "Valid deletion scope is required (sensor_records, craving_sessions, vulnerability_history, support_history, festive_events, all_recovery_data).",
             )
         counts = store.delete_recovery_scope(user.user_id, scope.value)
         return json_response(

@@ -319,7 +319,7 @@ export default function LandingPage() {
                   </Link>
                 </Button>
                 <span className="text-xs text-cream/75">
-                  Scheduled via Amazon EventBridge in Phase 4
+                  EventBridge-ready scheduling &amp; isolated NYE demo active
                 </span>
               </div>
             </div>

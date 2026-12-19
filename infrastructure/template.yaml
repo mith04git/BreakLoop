@@ -1,8 +1,8 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: >
-  BreakLoop serverless backend (Phase 2: Auth, Onboarding, Quit Plan, Check-Ins & Dashboard).
-  Evidence-informed, wearable-powered smoking cessation platform.
+  BreakLoop serverless backend (Phases 1-6: Auth, Quit Plan, Craving Rescue,
+  Wearables & Explainable Vulnerability, Trusted Support Circle, Festive Shield).
   Do not deploy without reviewing cost budgets and Cognito/SES configuration.
 
 Parameters:
@@ -39,6 +39,7 @@ Globals:
         LOG_LEVEL: INFO
         BEDROCK_ENABLED: "false"
         NOTIFICATION_PROVIDER: aws_ses
+        CORS_ALLOW_ORIGIN: !Ref CorsAllowOrigin
         SES_SENDER_EMAIL: !Ref SesSenderEmail
         SUPPORT_LINK_BASE_URL: !Ref SupportLinkBaseUrl
         DYNAMODB_USERS_TABLE: !Ref UsersTable
@@ -52,6 +53,7 @@ Globals:
         DYNAMODB_TRUSTED_CONTACTS_TABLE: !Ref TrustedContactsTable
         DYNAMODB_SUPPORT_REQUESTS_TABLE: !Ref SupportRequestsTable
         DYNAMODB_SUPPORT_EVENTS_TABLE: !Ref SupportEventsTable
+        DYNAMODB_FESTIVE_EVENTS_TABLE: !Ref FestiveEventsTable
 
 Resources:
   # ----------------------------------------------------------------------------
@@ -329,6 +331,24 @@ Resources:
         - AttributeName: event_key
           KeyType: RANGE
 
+  FestiveEventsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub breakloop-${EnvironmentName}-festive-events
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: user_id
+          AttributeType: S
+        - AttributeName: event_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: user_id
+          KeyType: HASH
+        - AttributeName: event_id
+          KeyType: RANGE
+
   # ----------------------------------------------------------------------------
   # Lambda Functions
   # ----------------------------------------------------------------------------
@@ -491,7 +511,7 @@ Resources:
             Effect: Allow
             Action:
               - ses:SendEmail
-            Resource: "*"
+            Resource: !Sub arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/*
       Events:
         ListSessions:
           Type: HttpApi
@@ -604,6 +624,8 @@ Resources:
             TableName: !Ref UsersTable
         - DynamoDBReadPolicy:
             TableName: !Ref TrustedContactsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref FestiveEventsTable
         - DynamoDBCrudPolicy:
             TableName: !Ref SupportRequestsTable
         - DynamoDBCrudPolicy:
@@ -612,7 +634,7 @@ Resources:
             Effect: Allow
             Action:
               - ses:SendEmail
-            Resource: "*"
+            Resource: !Sub arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/*
       Events:
         GetAnalytics:
           Type: HttpApi
@@ -701,6 +723,8 @@ Resources:
             TableName: !Ref UsersTable
         - DynamoDBReadPolicy:
             TableName: !Ref TrustedContactsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref FestiveEventsTable
         - DynamoDBCrudPolicy:
             TableName: !Ref SupportRequestsTable
         - DynamoDBCrudPolicy:
@@ -709,7 +733,7 @@ Resources:
             Effect: Allow
             Action:
               - ses:SendEmail
-            Resource: "*"
+            Resource: !Sub arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/*
       Events:
         AssessVulnerability:
           Type: HttpApi
@@ -764,7 +788,7 @@ Resources:
             Effect: Allow
             Action:
               - ses:SendEmail
-            Resource: "*"
+            Resource: !Sub arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/*
       Events:
         ListContacts:
           Type: HttpApi
@@ -832,12 +856,140 @@ Resources:
             ApiId: !Ref BreakLoopHttpApi
             Path: /api/v1/support-circle/requests/{request_id}/feedback
             Method: POST
-        EscalationSweepSchedule:
+
+  FestiveShieldFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub breakloop-${EnvironmentName}-festive-shield
+      CodeUri: ../backend/src/
+      Handler: handlers.festive_shield.lambda_handler
+      Description: Festive Shield social event planning, check-ins, reflection, and isolated NYE demo.
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FestiveEventsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref QuitPlansTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref CravingSessionsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref InterventionHistoryTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref WearableSignalsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref VulnerabilityHistoryTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref TrustedContactsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref UsersTable
+        - Statement:
+            Effect: Allow
+            Action:
+              - ses:SendEmail
+            Resource: !Sub arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/*
+      Events:
+        ListEvents:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/festive-shield/events
+            Method: GET
+        CreateEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/festive-shield/events
+            Method: POST
+        GetEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/festive-shield/events/{event_id}
+            Method: GET
+        UpdateEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/festive-shield/events/{event_id}
+            Method: PUT
+        DeleteEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/festive-shield/events/{event_id}
+            Method: DELETE
+        CancelEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/festive-shield/events/{event_id}/cancel
+            Method: POST
+        ProcessCheckins:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/festive-shield/events/{event_id}/process-checkins
+            Method: POST
+        AckCheckin:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/festive-shield/events/{event_id}/checkin-ack
+            Method: POST
+        SubmitReflection:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/festive-shield/events/{event_id}/reflection
+            Method: POST
+        RunNyeDemo:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BreakLoopHttpApi
+            Path: /api/v1/festive-shield/demo-nye
+            Method: POST
+
+  SchedulerSweepFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub breakloop-${EnvironmentName}-scheduler-sweep
+      CodeUri: ../backend/src/
+      Handler: handlers.scheduler_sweep.lambda_handler
+      Description: Dedicated EventBridge sweep for Support Circle escalations and Festive Shield check-ins.
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SupportRequestsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SupportEventsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FestiveEventsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref TrustedContactsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref WearablePreferencesTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref UsersTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref WearableSignalsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref QuitPlansTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref CravingSessionsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref InterventionHistoryTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref VulnerabilityHistoryTable
+        - Statement:
+            Effect: Allow
+            Action:
+              - ses:SendEmail
+            Resource: !Sub arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/*
+      Events:
+        EscalationAndFestiveSweepSchedule:
           Type: Schedule
           Properties:
             Schedule: rate(5 minutes)
             Enabled: !If [IsProd, true, false]
-            Description: Periodic EventBridge sweep for support request timeout and backup escalation.
+            Description: Periodic EventBridge sweep for support request timeouts/escalation and festive check-ins.
 
   SupportPartnerFunction:
     Type: AWS::Serverless::Function
@@ -859,7 +1011,7 @@ Resources:
             Effect: Allow
             Action:
               - ses:SendEmail
-            Resource: "*"
+            Resource: !Sub arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/*
       Events:
         InspectInvite:
           Type: HttpApi
@@ -920,6 +1072,8 @@ Resources:
             TableName: !Ref SupportRequestsTable
         - DynamoDBCrudPolicy:
             TableName: !Ref SupportEventsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FestiveEventsTable
       Events:
         GetPrivacy:
           Type: HttpApi

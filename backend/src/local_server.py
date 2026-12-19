@@ -32,6 +32,7 @@ from handlers.checkins import lambda_handler as checkins_handler
 from handlers.craving_analytics import lambda_handler as craving_analytics_handler
 from handlers.craving_sessions import lambda_handler as craving_sessions_handler
 from handlers.dashboard import lambda_handler as dashboard_handler
+from handlers.festive_shield import lambda_handler as festive_shield_handler
 from handlers.health import lambda_handler as health_handler
 from handlers.intervention_attempts import (
     lambda_handler as intervention_attempts_handler,
@@ -109,6 +110,8 @@ class LocalApiHandler(BaseHTTPRequestHandler):
             resp = support_circle_handler(event, None, repo=repo)
         elif path.startswith("/api/v1/support-partner/"):
             resp = support_partner_handler(event, None, repo=repo)
+        elif path.startswith("/api/v1/festive-shield/"):
+            resp = festive_shield_handler(event, None, repo=repo)
         elif path.startswith("/api/v1/settings/"):
             resp = settings_handler(event, None, repo=repo)
         else:

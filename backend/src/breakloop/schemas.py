@@ -364,7 +364,9 @@ class WearablePreferencesUpdateRequest(BaseModel):
     auto_checkin_prompts_enabled: bool = True
     cooldown_minutes: int = Field(default=90, ge=15, le=720)
     stale_threshold_minutes: int = Field(default=120, ge=30, le=1440)
-    device_label: str = Field(default="boAt Storm / Health Connect", max_length=120)
+    device_label: str = Field(
+        default="Android Health Connect (optional device)", max_length=120
+    )
 
 
 class VulnerabilityAssessRequest(BaseModel):
@@ -539,7 +541,128 @@ class RecoveryHistoryDeleteScope(str, Enum):
     CRAVING_SESSIONS = "craving_sessions"
     VULNERABILITY_HISTORY = "vulnerability_history"
     SUPPORT_HISTORY = "support_history"
+    FESTIVE_EVENTS = "festive_events"
     ALL_RECOVERY_DATA = "all_recovery_data"
+
+
+class FestiveEventType(str, Enum):
+    """Supported social event archetypes for Festive Shield."""
+
+    CHRISTMAS_PARTY = "christmas_party"
+    NEW_YEAR_CELEBRATION = "new_year_celebration"
+    WINTER_WEDDING = "winter_wedding"
+    CUSTOM = "custom"
+
+
+class FestiveEventStatus(str, Enum):
+    """Lifecycle states for a Festive Shield event."""
+
+    SCHEDULED = "scheduled"
+    ACTIVE = "active"
+    COMPLETED = "completed"
+    CANCELLED = "cancelled"
+
+
+class FestiveCheckInPhase(str, Enum):
+    """Timed intervention check-in slots around an event."""
+
+    PRE_EVENT = "pre_event"
+    DURING_EVENT = "during_event"
+    POST_EVENT = "post_event"
+
+
+class FestiveCheckInStatus(str, Enum):
+    """Execution states for a scheduled Festive Shield check-in."""
+
+    PENDING = "pending"
+    SUGGESTED = "suggested"
+    ACKNOWLEDGED = "acknowledged"
+    MISSED = "missed"
+    CANCELLED = "cancelled"
+    SKIPPED_COOLDOWN = "skipped_cooldown"
+
+
+class FestiveEventCreateRequest(BaseModel):
+    """Payload to schedule a Festive Shield social protection plan."""
+
+    title: str = Field(min_length=2, max_length=120)
+    event_type: FestiveEventType = FestiveEventType.CUSTOM
+    timezone: str = Field(default="UTC", min_length=2, max_length=64)
+    starts_at: datetime
+    ends_at: datetime
+    location_label: str = Field(default="", max_length=120)
+    expected_triggers: list[str] = Field(min_length=1, max_length=8)
+    preferred_categories: list[str] = Field(default_factory=list, max_length=6)
+    support_contact_id: str | None = Field(default=None, max_length=64)
+    checkin_frequency_minutes: int = Field(default=90, ge=30, le=240)
+    pre_event_lead_minutes: int = Field(default=60, ge=15, le=180)
+    post_event_delay_minutes: int = Field(default=60, ge=15, le=240)
+    notify_via_email: bool = False
+    notes: str = Field(default="", max_length=400)
+
+    @field_validator("title")
+    @classmethod
+    def clean_title(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise ValueError("Event title must contain at least 2 characters.")
+        return cleaned
+
+    @field_validator("timezone")
+    @classmethod
+    def validate_timezone(cls, value: str) -> str:
+        from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+        cleaned = value.strip()
+        try:
+            ZoneInfo(cleaned)
+        except (ZoneInfoNotFoundError, KeyError, ValueError) as exc:
+            raise ValueError(f"Unsupported IANA timezone '{cleaned}'.") from exc
+        return cleaned
+
+    @field_validator("expected_triggers")
+    @classmethod
+    def clean_triggers(cls, items: list[str]) -> list[str]:
+        cleaned = [item.strip() for item in items if item.strip()]
+        if not cleaned:
+            raise ValueError("Select at least one expected trigger.")
+        return list(dict.fromkeys(cleaned))
+
+    @model_validator(mode="after")
+    def validate_window(self) -> "FestiveEventCreateRequest":
+        if self.ends_at <= self.starts_at:
+            raise ValueError("Event end time must be after start time.")
+        duration_hours = (self.ends_at - self.starts_at).total_seconds() / 3600.0
+        if duration_hours > 72:
+            raise ValueError("Festive Shield event duration cannot exceed 72 hours.")
+        return self
+
+
+class FestiveEventUpdateRequest(FestiveEventCreateRequest):
+    """Update request for an existing Festive Shield event."""
+
+
+class FestiveCheckInAckRequest(BaseModel):
+    """User response to a scheduled Festive Shield check-in."""
+
+    checkin_id: str = Field(min_length=4, max_length=80)
+    experiencing_craving: bool = False
+    mood: str = Field(default="steady", min_length=1, max_length=40)
+    stress_level: int | None = Field(default=None, ge=1, le=10)
+    note: str = Field(default="", max_length=300)
+
+
+class FestiveReflectionRequest(BaseModel):
+    """Post-event reflection feeding back into Quit Plan and recommendations."""
+
+    cravings_experienced_count: int = Field(ge=0, le=50)
+    smoked_during_event: bool = False
+    cigarettes_smoked: int = Field(default=0, ge=0, le=50)
+    helpful_interventions: list[str] = Field(default_factory=list, max_length=8)
+    support_partner_helped: bool | None = None
+    newly_identified_triggers: list[str] = Field(default_factory=list, max_length=8)
+    incorporate_triggers_into_plan: bool = True
+    reflection_notes: str = Field(default="", max_length=500)
 
 
 class HealthDisclaimerResponse(BaseModel):

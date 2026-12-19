@@ -54,7 +54,7 @@ export function AppShell({ children }: AppShellProps) {
         <div className="flex h-16 items-center justify-between border-b border-border px-5">
           <BrandLogo href="/" />
           <Badge variant="outline" className="text-[11px]">
-            Phase 2
+            v1.0
           </Badge>
         </div>
 

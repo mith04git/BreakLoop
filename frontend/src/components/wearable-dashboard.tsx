@@ -99,7 +99,7 @@ function WearableInner() {
   const [prefSource, setPrefSource] =
     React.useState<DataProvenance>("manual_entry");
   const [prefDeviceLabel, setPrefDeviceLabel] = React.useState(
-    "boAt Storm / Health Connect"
+    "Android Health Connect (optional device)"
   );
   const [prefStaleMinutes, setPrefStaleMinutes] = React.useState(120);
   const [prefCooldownMinutes, setPrefCooldownMinutes] = React.useState(90);

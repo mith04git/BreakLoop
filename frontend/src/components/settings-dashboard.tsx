@@ -499,6 +499,7 @@ function SettingsInner() {
                 label: "Delete insights history",
               },
               { scope: "support_history", label: "Delete support history" },
+              { scope: "festive_events", label: "Delete Festive Shield events" },
               { scope: "all_recovery_data", label: "Delete all recovery data" },
             ] as const
           ).map((item) => (

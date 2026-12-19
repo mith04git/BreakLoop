@@ -52,7 +52,7 @@ def _default_preferences(user_id: str) -> dict[str, Any]:
         "auto_checkin_prompts_enabled": True,
         "cooldown_minutes": 90,
         "stale_threshold_minutes": 120,
-        "device_label": "boAt Storm / Health Connect",
+        "device_label": "Android Health Connect (optional device)",
         "last_sync_at": None,
         "last_sync_source": None,
         "last_sync_status": "never_synced",

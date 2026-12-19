@@ -227,6 +227,37 @@ export function SupportPartnerPortal() {
     const cleaned = manualToken.trim();
     if (!cleaned) return;
     setActionResult(null);
+
+    if (cleaned.includes("invite=")) {
+      try {
+        const parsed = new URL(cleaned.startsWith("http") ? cleaned : `https://local${cleaned.startsWith("?") ? "" : "/"}${cleaned}`);
+        const inviteTok = parsed.searchParams.get("invite")?.trim() ?? "";
+        if (inviteTok) {
+          setActiveRequestToken("");
+          setActiveInviteToken(inviteTok);
+          void loadTokenDetails(inviteTok, "");
+          return;
+        }
+      } catch {
+        // Fallback to request token lookup
+      }
+    }
+
+    if (cleaned.includes("token=")) {
+      try {
+        const parsed = new URL(cleaned.startsWith("http") ? cleaned : `https://local${cleaned.startsWith("?") ? "" : "/"}${cleaned}`);
+        const reqTok = parsed.searchParams.get("token")?.trim() ?? "";
+        if (reqTok) {
+          setActiveInviteToken("");
+          setActiveRequestToken(reqTok);
+          void loadTokenDetails("", reqTok);
+          return;
+        }
+      } catch {
+        // Fallback to raw token lookup
+      }
+    }
+
     setActiveInviteToken("");
     setActiveRequestToken(cleaned);
     void loadTokenDetails("", cleaned);

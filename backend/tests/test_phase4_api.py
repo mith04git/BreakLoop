@@ -63,6 +63,7 @@ def _create_phase4_tables() -> None:
         ("breakloop-test-trusted-contacts", "user_id", "contact_id"),
         ("breakloop-test-support-requests", "user_id", "request_id"),
         ("breakloop-test-support-events", "user_id", "event_key"),
+        ("breakloop-test-festive-events", "user_id", "event_id"),
     ):
         attrs = [{"AttributeName": pk, "AttributeType": "S"}]
         keys = [{"AttributeName": pk, "KeyType": "HASH"}]
@@ -107,6 +108,9 @@ def dynamo_repo(monkeypatch: pytest.MonkeyPatch):
     )
     monkeypatch.setenv(
         "DYNAMODB_SUPPORT_EVENTS_TABLE", "breakloop-test-support-events"
+    )
+    monkeypatch.setenv(
+        "DYNAMODB_FESTIVE_EVENTS_TABLE", "breakloop-test-festive-events"
     )
     monkeypatch.setenv("USE_LOCAL_JSON_STORE", "false")
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")

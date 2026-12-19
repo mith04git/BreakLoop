@@ -592,6 +592,7 @@ export type RecoveryHistoryDeleteScope =
   | "craving_sessions"
   | "vulnerability_history"
   | "support_history"
+  | "festive_events"
   | "all_recovery_data";
 
 export interface PartnerInviteView {
@@ -636,4 +637,122 @@ export interface SyntheticBenchmarkResult {
     breakloop_alert: boolean;
     breakloop_score: number;
   }>;
+}
+
+export type FestiveEventType =
+  | "christmas_party"
+  | "new_year_celebration"
+  | "winter_wedding"
+  | "custom";
+
+export type FestiveEventStatus = "scheduled" | "active" | "completed" | "cancelled";
+
+export type FestiveCheckInPhase = "pre_event" | "during_event" | "post_event";
+
+export type FestiveCheckInStatus =
+  | "pending"
+  | "suggested"
+  | "acknowledged"
+  | "missed"
+  | "cancelled"
+  | "skipped_cooldown";
+
+export interface FestiveCheckInSlot {
+  checkin_id: string;
+  slot_key: string;
+  phase: FestiveCheckInPhase;
+  scheduled_for_utc: string;
+  scheduled_for_local: string;
+  prompt: string;
+  status: FestiveCheckInStatus;
+  processed_at: string | null;
+  acknowledged_at: string | null;
+  mood: string | null;
+  stress_level: number | null;
+  experiencing_craving: boolean | null;
+  notification_status: string | null;
+  vulnerability_score?: number;
+  vulnerability_explanation?: string;
+}
+
+export interface FestivePreparationPlan {
+  has_sufficient_history: boolean;
+  history_summary: string;
+  historical_triggers: Array<{ trigger: string; occurrences: number }>;
+  reasons_for_quitting: string[];
+  has_quit_plan: boolean;
+  if_then_strategies: Array<{
+    source: string;
+    if_trigger: string;
+    then_action: string;
+  }>;
+  social_pressure_scripts: string[];
+  recommended_activities: RankedIntervention[];
+  ranking_notice?: string;
+  support_partner_prep: {
+    partner_configured: boolean;
+    contact_id: string | null;
+    contact_name: string | null;
+    relationship: string | null;
+    accepted_contacts_available: number;
+    guidance: string;
+    consent_rule: string;
+  };
+}
+
+export interface FestiveReflectionRecord {
+  submitted_at: string;
+  cravings_experienced_count: number;
+  smoked_during_event: boolean;
+  cigarettes_smoked: number;
+  helpful_interventions: string[];
+  support_partner_helped: boolean | null;
+  newly_identified_triggers: string[];
+  incorporate_triggers_into_plan: boolean;
+  reflection_notes: string;
+  quit_plan_updated: boolean;
+  compassionate_summary: string;
+}
+
+export interface FestiveEventRecord {
+  user_id: string;
+  event_id: string;
+  title: string;
+  event_type: FestiveEventType;
+  timezone: string;
+  starts_at: string;
+  ends_at: string;
+  starts_at_local: string;
+  ends_at_local: string;
+  location_label: string;
+  expected_triggers: string[];
+  preferred_categories: string[];
+  support_contact_id: string | null;
+  checkin_frequency_minutes: number;
+  pre_event_lead_minutes: number;
+  post_event_delay_minutes: number;
+  notify_via_email: boolean;
+  notes: string;
+  status: FestiveEventStatus;
+  runtime_phase: string;
+  checkins: FestiveCheckInSlot[];
+  reflection: FestiveReflectionRecord | null;
+  preparation_plan?: FestivePreparationPlan;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface NYEDemoStep {
+  step: number;
+  title: string;
+  status: string;
+  detail: Record<string, unknown>;
+}
+
+export interface NYEDemoResponse {
+  demo_mode: boolean;
+  isolated_from_user_id: string;
+  synthetic_sensor_notice: string;
+  steps: NYEDemoStep[];
+  catalog_count: number;
 }

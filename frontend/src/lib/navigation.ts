@@ -59,8 +59,9 @@ export const APP_NAV_ITEMS: AppRouteItem[] = [
     shortLabel: "Wearable",
     icon: Watch,
     group: "signals",
-    phase: "Phase 3",
-    description: "boAt Storm & Android Health Connect status with strict data provenance.",
+    phase: "Optional",
+    description:
+      "Optional manual/Health Connect sync & simulation (boAt Storm unverified).",
   },
   {
     href: "/insights",
@@ -68,7 +69,7 @@ export const APP_NAV_ITEMS: AppRouteItem[] = [
     shortLabel: "Insights",
     icon: Activity,
     group: "signals",
-    phase: "Phase 4",
+    phase: "Active",
     description: "Transparent physiological baselines, signal guards, and vulnerability factors.",
   },
   {
@@ -77,7 +78,7 @@ export const APP_NAV_ITEMS: AppRouteItem[] = [
     shortLabel: "Festive",
     icon: CalendarHeart,
     group: "signals",
-    phase: "Phase 4",
+    phase: "Phase 6",
     description: "Social event protection for Christmas, New Year, and winter weddings.",
   },
   {

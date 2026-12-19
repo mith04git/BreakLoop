@@ -1,6 +1,6 @@
 # BreakLoop Implementation Plan
 
-## Phase 1 — Monorepo Foundation, Design System & Shell (Current)
+## Phase 1 — Monorepo Foundation, Design System & Shell (Completed)
 
 **Objectives:**
 - Initialize monorepo structure (`frontend`, `backend`, `mobile`, `infrastructure`, `docs`).
@@ -82,9 +82,17 @@
 
 ---
 
-## Phase 6 — Festive Shield, Accessibility Hardening & Cloud Deployment Readiness
+## Phase 6 — Festive Shield, Full-App Audit & Cloud Deployment Readiness (Completed Locally)
 
 **Objectives:**
-- Implement `/festive-shield` winter social event planner and EventBridge nudges.
-- Full WCAG 2.1 AA keyboard/screen-reader audit across light and dark themes.
-- CloudWatch structured dashboards, alarms, and AWS SAM deployment verification (with approval).
+- Implement `/festive-shield` social event protection for Christmas parties, New Year celebrations, winter weddings, and custom events with IANA timezone/overnight support, Quit Plan + Craving Rescue prep plans, optional accepted partner linking, and post-event reflections feeding new triggers back into the Quit Plan.
+- Integrate active Festive Shield context into the explainable vulnerability engine (`vulnerability.py`) with wearable data strictly optional and zero automatic contact notifications.
+- Separate EventBridge scheduled sweeps (`handlers.scheduler_sweep.lambda_handler` / `SchedulerSweepFunction`) from HTTP JWT-authenticated Lambdas so both Support Circle escalations and Festive Shield pre/during/post check-ins process idempotently with cooldowns and missed-slot handling.
+- Implement an isolated, reproducible 9-step New Year's Eve walkthrough (`/api/v1/festive-shield/demo-nye`) exercising real backend engines in an ephemeral sandbox without touching real user records.
+- Complete a full repository audit (zero remaining route placeholders, parameterized `CORS_ALLOW_ORIGIN`, updated navigation/landing/settings labels, and documented SAM/SES deployment prerequisites).
+
+**Acceptance Criteria:**
+- [x] All 14 application routes implemented (obsolete `module-placeholder.tsx` removed).
+- [x] Timezone/overnight scheduling, idempotent check-in processing, cooldown enforcement, cancellation, reflection trigger feedback, and isolated 9-step NYE demo verified via Pytest and Vitest.
+- [x] `sam validate --template-file infrastructure/template.yaml --lint` passes cleanly.
+- [ ] Live AWS SAM deployment & Android physical-device Gradle build (blocked on explicit user deploy approval, Docker + scoped IAM deployer credentials instead of root, SES identity verification, and `gradle` CLI installation).

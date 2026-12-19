@@ -22,6 +22,8 @@ class Settings:
     trusted_contacts_table: str
     support_requests_table: str
     support_events_table: str
+    festive_events_table: str
+    cors_allow_origin: str
     dynamodb_endpoint_url: str
     bedrock_enabled: bool
     local_dev_auth_enabled: bool
@@ -74,6 +76,10 @@ class Settings:
             support_events_table=os.getenv(
                 "DYNAMODB_SUPPORT_EVENTS_TABLE", "breakloop-dev-support-events"
             ),
+            festive_events_table=os.getenv(
+                "DYNAMODB_FESTIVE_EVENTS_TABLE", "breakloop-dev-festive-events"
+            ),
+            cors_allow_origin=os.getenv("CORS_ALLOW_ORIGIN", "*"),
             dynamodb_endpoint_url=os.getenv("DYNAMODB_ENDPOINT_URL", ""),
             bedrock_enabled=os.getenv("BEDROCK_ENABLED", "false").lower() == "true",
             local_dev_auth_enabled=os.getenv(

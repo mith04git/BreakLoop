@@ -1,18 +1,21 @@
 """API Gateway HTTP response and request-parsing helpers."""
 
 import json
+import os
 from collections.abc import Mapping
 from typing import Any
 
 from pydantic import ValidationError
 
-DEFAULT_HEADERS = {
-    "Content-Type": "application/json",
-    "Cache-Control": "no-store",
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "Authorization,Content-Type",
-    "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
-}
+
+def _cors_headers() -> dict[str, str]:
+    return {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+        "Access-Control-Allow-Origin": os.getenv("CORS_ALLOW_ORIGIN", "*"),
+        "Access-Control-Allow-Headers": "Authorization,Content-Type",
+        "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+    }
 
 
 def json_response(
@@ -21,7 +24,7 @@ def json_response(
     extra_headers: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Build a consistent AWS Lambda Proxy / API Gateway HTTP API response."""
-    headers = dict(DEFAULT_HEADERS)
+    headers = _cors_headers()
     if extra_headers:
         headers.update(extra_headers)
 

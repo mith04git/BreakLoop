@@ -114,6 +114,16 @@ class BreakLoopRepository(Protocol):
     def list_outbox_emails(
         self, user_id: str | None = None, limit: int = 50
     ) -> list[dict[str, Any]]: ...
+    def list_festive_events(
+        self, user_id: str, limit: int = 100
+    ) -> list[dict[str, Any]]: ...
+    def get_festive_event(
+        self, user_id: str, event_id: str
+    ) -> dict[str, Any] | None: ...
+    def put_festive_event(self, event_doc: dict[str, Any]) -> dict[str, Any]: ...
+    def delete_festive_event(self, user_id: str, event_id: str) -> bool: ...
+    def list_all_active_festive_events(self, limit: int = 200) -> list[dict[str, Any]]: ...
+    def list_all_active_support_requests(self, limit: int = 200) -> list[dict[str, Any]]: ...
     def delete_recovery_scope(self, user_id: str, scope: str) -> dict[str, int]: ...
 
 
@@ -136,6 +146,7 @@ class DynamoDBRepository:
         self._trusted_contacts = dynamodb.Table(settings.trusted_contacts_table)
         self._support_requests = dynamodb.Table(settings.support_requests_table)
         self._support_events = dynamodb.Table(settings.support_events_table)
+        self._festive_events = dynamodb.Table(settings.festive_events_table)
 
     def get_user_profile(self, user_id: str) -> dict[str, Any] | None:
         resp = self._users.get_item(Key={"user_id": user_id})
@@ -434,6 +445,61 @@ class DynamoDBRepository:
     ) -> list[dict[str, Any]]:
         return []
 
+    def list_festive_events(
+        self, user_id: str, limit: int = 100
+    ) -> list[dict[str, Any]]:
+        try:
+            resp = self._festive_events.query(
+                KeyConditionExpression=Key("user_id").eq(user_id)
+            )
+        except ClientError as exc:
+            if exc.response.get("Error", {}).get("Code") == "ResourceNotFoundException":
+                return []
+            raise
+        items = [_from_dynamodb(item) for item in resp.get("Items", [])]
+        items.sort(key=lambda e: str(e.get("starts_at", "")), reverse=True)
+        return items[:limit]
+
+    def get_festive_event(
+        self, user_id: str, event_id: str
+    ) -> dict[str, Any] | None:
+        resp = self._festive_events.get_item(
+            Key={"user_id": user_id, "event_id": event_id}
+        )
+        item = resp.get("Item")
+        return _from_dynamodb(item) if item else None
+
+    def put_festive_event(self, event_doc: dict[str, Any]) -> dict[str, Any]:
+        self._festive_events.put_item(Item=_to_dynamodb(event_doc))
+        return event_doc
+
+    def delete_festive_event(self, user_id: str, event_id: str) -> bool:
+        existing = self.get_festive_event(user_id, event_id)
+        if not existing:
+            return False
+        self._festive_events.delete_item(
+            Key={"user_id": user_id, "event_id": event_id}
+        )
+        return True
+
+    def list_all_active_festive_events(self, limit: int = 200) -> list[dict[str, Any]]:
+        resp = self._festive_events.scan(Limit=limit)
+        items = [_from_dynamodb(item) for item in resp.get("Items", [])]
+        return [
+            item
+            for item in items
+            if item.get("status") in ("scheduled", "active")
+        ]
+
+    def list_all_active_support_requests(self, limit: int = 200) -> list[dict[str, Any]]:
+        resp = self._support_requests.scan(Limit=limit)
+        items = [_from_dynamodb(item) for item in resp.get("Items", [])]
+        return [
+            item
+            for item in items
+            if item.get("status") in ("queued", "sent", "requested")
+        ]
+
     def delete_recovery_scope(self, user_id: str, scope: str) -> dict[str, int]:
         counts = {
             "sensor_records": 0,
@@ -443,6 +509,7 @@ class DynamoDBRepository:
             "checkins": 0,
             "support_requests": 0,
             "support_events": 0,
+            "festive_events": 0,
         }
         if scope in ("sensor_records", "all_recovery_data"):
             counts["sensor_records"] = self.delete_sensor_records_by_provenance(user_id)
@@ -472,6 +539,10 @@ class DynamoDBRepository:
                     Key={"user_id": user_id, "event_key": ev["event_key"]}
                 )
                 counts["support_events"] += 1
+        if scope in ("festive_events", "all_recovery_data"):
+            for ev in self.list_festive_events(user_id, limit=500):
+                if self.delete_festive_event(user_id, str(ev["event_id"])):
+                    counts["festive_events"] += 1
         if scope == "all_recovery_data":
             for ci in self.list_checkins(user_id, limit=500):
                 if self.delete_checkin(user_id, str(ci["checkin_id"])):
@@ -505,6 +576,7 @@ class LocalJsonRepository:
                 "support_events": {},
                 "privacy_settings": {},
                 "support_outbox": [],
+                "festive_events": {},
             }
         with self._path.open("r", encoding="utf-8") as fh:
             data = json.load(fh)
@@ -518,6 +590,7 @@ class LocalJsonRepository:
         data.setdefault("support_events", {})
         data.setdefault("privacy_settings", {})
         data.setdefault("support_outbox", [])
+        data.setdefault("festive_events", {})
         return data
 
     def _write_store(self, data: dict[str, Any]) -> None:
@@ -932,6 +1005,70 @@ class LocalJsonRepository:
                 items = [item for item in items if item.get("user_id") == user_id]
             return items[:limit]
 
+    def list_festive_events(
+        self, user_id: str, limit: int = 100
+    ) -> list[dict[str, Any]]:
+        with self._lock:
+            store = self._read_store()
+            items = list(store.get("festive_events", {}).get(user_id, []))
+            items.sort(key=lambda e: str(e.get("starts_at", "")), reverse=True)
+            return items[:limit]
+
+    def get_festive_event(
+        self, user_id: str, event_id: str
+    ) -> dict[str, Any] | None:
+        with self._lock:
+            store = self._read_store()
+            items = store.get("festive_events", {}).get(user_id, [])
+            return next((item for item in items if item.get("event_id") == event_id), None)
+
+    def put_festive_event(self, event_doc: dict[str, Any]) -> dict[str, Any]:
+        with self._lock:
+            store = self._read_store()
+            user_items = store.setdefault("festive_events", {}).setdefault(
+                event_doc["user_id"], []
+            )
+            remaining = [
+                item for item in user_items if item.get("event_id") != event_doc["event_id"]
+            ]
+            remaining.append(event_doc)
+            store["festive_events"][event_doc["user_id"]] = remaining
+            self._write_store(store)
+            return event_doc
+
+    def delete_festive_event(self, user_id: str, event_id: str) -> bool:
+        with self._lock:
+            store = self._read_store()
+            user_items = store.get("festive_events", {}).get(user_id, [])
+            remaining = [
+                item for item in user_items if item.get("event_id") != event_id
+            ]
+            if len(remaining) == len(user_items):
+                return False
+            store.setdefault("festive_events", {})[user_id] = remaining
+            self._write_store(store)
+            return True
+
+    def list_all_active_festive_events(self, limit: int = 200) -> list[dict[str, Any]]:
+        with self._lock:
+            store = self._read_store()
+            results: list[dict[str, Any]] = []
+            for items in store.get("festive_events", {}).values():
+                for item in items:
+                    if item.get("status") in ("scheduled", "active"):
+                        results.append(item)
+            return results[:limit]
+
+    def list_all_active_support_requests(self, limit: int = 200) -> list[dict[str, Any]]:
+        with self._lock:
+            store = self._read_store()
+            results: list[dict[str, Any]] = []
+            for items in store.get("support_requests", {}).values():
+                for item in items:
+                    if item.get("status") in ("queued", "sent", "requested"):
+                        results.append(item)
+            return results[:limit]
+
     def delete_recovery_scope(self, user_id: str, scope: str) -> dict[str, int]:
         with self._lock:
             store = self._read_store()
@@ -943,6 +1080,7 @@ class LocalJsonRepository:
                 "checkins": 0,
                 "support_requests": 0,
                 "support_events": 0,
+                "festive_events": 0,
             }
             if scope in ("sensor_records", "all_recovery_data"):
                 counts["sensor_records"] = len(
@@ -972,6 +1110,11 @@ class LocalJsonRepository:
                 )
                 store.setdefault("support_requests", {})[user_id] = []
                 store.setdefault("support_events", {})[user_id] = []
+            if scope in ("festive_events", "all_recovery_data"):
+                counts["festive_events"] = len(
+                    store.get("festive_events", {}).get(user_id, [])
+                )
+                store.setdefault("festive_events", {})[user_id] = []
             if scope == "all_recovery_data":
                 counts["checkins"] = len(store.get("checkins", {}).get(user_id, []))
                 store.setdefault("checkins", {})[user_id] = []
