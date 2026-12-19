@@ -49,6 +49,7 @@ mobile/local.properties
 *.db
 *.pem
 *.key
+*.zip
 
 # Testing & Logs
 coverage/
