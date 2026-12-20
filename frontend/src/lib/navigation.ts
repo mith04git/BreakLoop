@@ -32,8 +32,8 @@ export const APP_NAV_ITEMS: AppRouteItem[] = [
     shortLabel: "Home",
     icon: LayoutDashboard,
     group: "core",
-    phase: "Phase 2",
-    description: "Recovery streaks, smoke-free savings, and craving check-in trends.",
+    phase: "Active",
+    description: "Daily smoke-free streak, savings, and steady check-ins.",
   },
   {
     href: "/quit-plan",
@@ -41,8 +41,8 @@ export const APP_NAV_ITEMS: AppRouteItem[] = [
     shortLabel: "Plan",
     icon: Compass,
     group: "core",
-    phase: "Phase 2",
-    description: "Personalized quit timeline, dependence profile, and trigger map.",
+    phase: "Active",
+    description: "Your quit timeline, triggers, and personalized coping rules.",
   },
   {
     href: "/craving-rescue",
@@ -50,8 +50,8 @@ export const APP_NAV_ITEMS: AppRouteItem[] = [
     shortLabel: "Rescue",
     icon: LifeBuoy,
     group: "core",
-    phase: "Phase 3",
-    description: "Evidence-informed breathing, urge surfing, and 4Ds coping tools.",
+    phase: "Active",
+    description: "Calm breathing, delay timers, and coping activities right now.",
   },
   {
     href: "/wearable",
@@ -60,8 +60,7 @@ export const APP_NAV_ITEMS: AppRouteItem[] = [
     icon: Watch,
     group: "signals",
     phase: "Optional",
-    description:
-      "Optional manual/Health Connect sync & simulation (boAt Storm unverified).",
+    description: "Optional health signals, manual entries, and live stream simulation.",
   },
   {
     href: "/insights",
@@ -70,7 +69,7 @@ export const APP_NAV_ITEMS: AppRouteItem[] = [
     icon: Activity,
     group: "signals",
     phase: "Active",
-    description: "Transparent physiological baselines, signal guards, and vulnerability factors.",
+    description: "Clear look at triggers, stress cues, and when cravings peak.",
   },
   {
     href: "/festive-shield",
@@ -78,8 +77,8 @@ export const APP_NAV_ITEMS: AppRouteItem[] = [
     shortLabel: "Festive",
     icon: CalendarHeart,
     group: "signals",
-    phase: "Phase 6",
-    description: "Social event protection for Christmas, New Year, and winter weddings.",
+    phase: "Active",
+    description: "Plan ahead for celebrations, weddings, and social nights.",
   },
   {
     href: "/support-circle",
@@ -87,8 +86,8 @@ export const APP_NAV_ITEMS: AppRouteItem[] = [
     shortLabel: "Circle",
     icon: Users,
     group: "support",
-    phase: "Phase 5",
-    description: "Consent-based trusted contacts, invitations, and outreach controls.",
+    phase: "Active",
+    description: "Invite people you trust and stay connected on your terms.",
   },
   {
     href: "/resources",
@@ -96,8 +95,8 @@ export const APP_NAV_ITEMS: AppRouteItem[] = [
     shortLabel: "Resources",
     icon: BookOpen,
     group: "support",
-    phase: "Phase 5",
-    description: "Verified quitlines, educational guides, and professional cessation support.",
+    phase: "Active",
+    description: "Verified quitlines, medical guides, and coaching support.",
   },
   {
     href: "/onboarding",
@@ -105,8 +104,8 @@ export const APP_NAV_ITEMS: AppRouteItem[] = [
     shortLabel: "Setup",
     icon: Sparkles,
     group: "account",
-    phase: "Phase 2",
-    description: "Smoking history and non-diagnostic nicotine dependence reflection.",
+    phase: "Active",
+    description: "Smoking history reflection and personal goals.",
   },
   {
     href: "/settings",
@@ -114,8 +113,8 @@ export const APP_NAV_ITEMS: AppRouteItem[] = [
     shortLabel: "Settings",
     icon: Settings,
     group: "account",
-    phase: "Phase 5",
-    description: "Theme, notification consent, data provenance transparency, and export.",
+    phase: "Active",
+    description: "Consent controls, contact access, and recovery data management.",
   },
 ];
 

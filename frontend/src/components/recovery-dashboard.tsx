@@ -14,7 +14,6 @@ import {
 import {
   ArrowRight,
   CigaretteOff,
-  Flame,
   Loader2,
   PlusCircle,
   RefreshCw,
@@ -26,6 +25,7 @@ import { AuthGuard } from "@/components/auth-guard";
 import { SafetyNotice } from "@/components/safety-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ProgressRing } from "@/components/ui/progress-ring";
 import {
   Card,
   CardContent,
@@ -251,22 +251,22 @@ function DashboardContent({ session }: { session: AuthSession }) {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-serif text-2xl font-semibold tracking-tight sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
             Welcome back,{" "}
             {summary.profile?.display_name ||
               session.displayName ||
               session.email}
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             {summary.active_plan?.quit_strategy === "gradual_taper"
-              ? `Gradual taper plan · Daily target: ${summary.active_plan.target_cpd} cigarettes`
-              : `Quit date: ${summary.active_plan?.quit_date}`}
+              ? `Gradual pace · Today's target: ${summary.active_plan.target_cpd} cigarettes`
+              : `Smoke-free since ${summary.active_plan?.quit_date}`}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           {summary.profile?.dependence_reflection ? (
-            <Badge variant="outline">
-              Reflection:{" "}
+            <Badge variant="mint">
+              Habit level:{" "}
               {formatBandLabel(summary.profile.dependence_reflection.band)}
             </Badge>
           ) : null}
@@ -276,83 +276,99 @@ function DashboardContent({ session }: { session: AuthSession }) {
         </div>
       </div>
 
-      {/* 4 Recovery Metrics */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardDescription className="text-xs font-medium">
-              Smoke-free streak
-            </CardDescription>
-            <Flame className="h-4 w-4 text-teal dark:text-mint" aria-hidden="true" />
-          </CardHeader>
-          <CardContent>
-            <p className="font-mono text-2xl font-semibold text-foreground">
-              {summary.streak_days}d {summary.streak_hours}h
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Since last smoke or quit start
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardDescription className="text-xs font-medium">
-              Cigarettes avoided
-            </CardDescription>
-            <CigaretteOff
-              className="h-4 w-4 text-teal dark:text-mint"
-              aria-hidden="true"
+      {/* Momentum Ring + Key Recovery Metrics */}
+      <div className="grid gap-5 lg:grid-cols-12">
+        <Card className="flex flex-col justify-between bg-secondary/45 p-6 lg:col-span-4">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">
+                Current momentum
+              </p>
+              <p className="mt-1 text-2xl font-semibold text-foreground">
+                {summary.streak_days}d {summary.streak_hours}h
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Time since quit start or last reset
+              </p>
+            </div>
+            <ProgressRing
+              value={Math.min(30, Math.max(1, summary.streak_days || 1))}
+              max={30}
+              size={96}
+              strokeWidth={8}
+              label={`${summary.streak_days}d`}
+              sublabel="of 30d"
+              tone="forest"
             />
-          </CardHeader>
-          <CardContent>
-            <p className="font-mono text-2xl font-semibold text-foreground">
-              {summary.cigarettes_avoided}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Based on {summary.active_plan?.baseline_cpd ?? 0}/day baseline
-            </p>
-          </CardContent>
+          </div>
+          <div className="mt-5 flex items-center justify-between rounded-2xl bg-card/85 px-4 py-3 text-xs">
+            <span className="text-muted-foreground">Daily pace baseline</span>
+            <span className="font-semibold text-foreground">
+              {summary.active_plan?.baseline_cpd ?? 0} cigarettes/day
+            </span>
+          </div>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardDescription className="text-xs font-medium">
-              Money saved
-            </CardDescription>
-            <Wallet className="h-4 w-4 text-teal dark:text-mint" aria-hidden="true" />
-          </CardHeader>
-          <CardContent>
-            <p className="font-mono text-2xl font-semibold text-forest dark:text-mint">
-              {formatCurrency(summary.money_saved, summary.currency)}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              From avoided cigarettes
-            </p>
-          </CardContent>
-        </Card>
+        <div className="grid gap-4 sm:grid-cols-3 lg:col-span-8">
+          <Card className="flex flex-col justify-between">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardDescription className="text-xs font-medium">
+                Cigarettes avoided
+              </CardDescription>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary text-teal">
+                <CigaretteOff className="h-4 w-4" aria-hidden="true" />
+              </span>
+            </CardHeader>
+            <CardContent>
+              <p className="text-3xl font-semibold tracking-tight text-foreground">
+                {summary.cigarettes_avoided}
+              </p>
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                Skipped since your start date
+              </p>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardDescription className="text-xs font-medium">
-              Cravings navigated
-            </CardDescription>
-            <ShieldCheck
-              className="h-4 w-4 text-teal dark:text-mint"
-              aria-hidden="true"
-            />
-          </CardHeader>
-          <CardContent>
-            <p className="font-mono text-2xl font-semibold text-foreground">
-              {summary.total_resisted} resisted
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {summary.avg_craving_intensity !== null
-                ? `Avg intensity ${summary.avg_craving_intensity}/10 · ${summary.total_slips} slips`
-                : "Log a check-in to track intensity"}
-            </p>
-          </CardContent>
-        </Card>
+          <Card className="flex flex-col justify-between">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardDescription className="text-xs font-medium">
+                Money saved
+              </CardDescription>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-soft text-amber">
+                <Wallet className="h-4 w-4" aria-hidden="true" />
+              </span>
+            </CardHeader>
+            <CardContent>
+              <p className="text-3xl font-semibold tracking-tight text-forest dark:text-mint">
+                {formatCurrency(summary.money_saved, summary.currency)}
+              </p>
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                Kept in your pocket so far
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="flex flex-col justify-between">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardDescription className="text-xs font-medium">
+                Cravings navigated
+              </CardDescription>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary text-teal">
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              </span>
+            </CardHeader>
+            <CardContent>
+              <p className="text-3xl font-semibold tracking-tight text-foreground">
+                {summary.total_resisted} resisted
+              </p>
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                {summary.avg_craving_intensity !== null
+                  ? `Avg urge ${summary.avg_craving_intensity}/10 · ${summary.total_slips} slips`
+                  : "Log a check-in to spot patterns"}
+              </p>
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
       {/* Main Grid: Check-in Logger + 14-day Chart */}
@@ -500,14 +516,14 @@ function DashboardContent({ session }: { session: AuthSession }) {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <CardTitle className="text-base">
-                  14-day craving & check-in trend
+                  14-day check-in trend
                 </CardTitle>
                 <CardDescription>
-                  Daily count of resisted cravings vs. logged slips.
+                  Resisted urges compared with logged slips.
                 </CardDescription>
               </div>
-              <Badge variant="outline" className="text-[11px]">
-                Manual entry provenance
+              <Badge variant="mint" className="text-[11px]">
+                Personal check-in log
               </Badge>
             </div>
           </CardHeader>
@@ -518,21 +534,21 @@ function DashboardContent({ session }: { session: AuthSession }) {
                   data={summary.daily_series}
                   margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                  <CartesianGrid strokeDasharray="3 3" opacity={0.18} />
                   <XAxis dataKey="label" tick={{ fontSize: 11 }} />
                   <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
                   <Tooltip />
                   <Bar
                     dataKey="resisted"
                     name="Resisted"
-                    fill="#0D9488"
-                    radius={[6, 6, 0, 0]}
+                    fill="#2B7A68"
+                    radius={[8, 8, 0, 0]}
                   />
                   <Bar
                     dataKey="slipped"
                     name="Slips"
-                    fill="#94A3B8"
-                    radius={[6, 6, 0, 0]}
+                    fill="#C97A2B"
+                    radius={[8, 8, 0, 0]}
                   />
                 </BarChart>
               </ResponsiveContainer>

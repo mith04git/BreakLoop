@@ -74,16 +74,15 @@ export default function ResourcesPage() {
     <div className="mx-auto max-w-5xl space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-border bg-card text-teal dark:text-mint">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-secondary text-teal dark:text-mint">
             <BookOpen className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="font-serif text-2xl font-semibold tracking-tight sm:text-3xl">
-              Professional Cessation Resources
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              Quitlines &amp; Clinical Support
             </h1>
-            <p className="text-sm text-muted-foreground">
-              Authoritative clinical guidelines, verified quitlines, and
-              evidence-informed support options.
+            <p className="mt-1 text-sm text-muted-foreground">
+              Trusted medical guides, verified free helplines, and evidence-based options.
             </p>
           </div>
         </div>

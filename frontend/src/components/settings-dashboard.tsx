@@ -188,16 +188,15 @@ function SettingsInner() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div className="flex items-start gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-border bg-card text-teal dark:text-mint">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-secondary text-teal dark:text-mint">
           <Settings className="h-5 w-5" aria-hidden="true" />
         </div>
         <div>
-          <h1 className="font-serif text-2xl font-semibold tracking-tight sm:text-3xl">
-            Privacy, Consent & Data Management
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+            Privacy &amp; Settings
           </h1>
-          <p className="text-sm text-muted-foreground">
-            Control optional wearable permissions, Support Circle consent, minimal
-            data sharing, and recovery history deletion.
+          <p className="mt-1 text-sm text-muted-foreground">
+            Manage wearable access, support preferences, and your personal history anytime.
           </p>
         </div>
       </div>

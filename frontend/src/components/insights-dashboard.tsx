@@ -291,16 +291,15 @@ function InsightsInner() {
       {/* Header + Tabs */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-border bg-card text-teal dark:text-mint">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-secondary text-teal dark:text-mint">
             <Activity className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="font-serif text-2xl font-semibold tracking-tight sm:text-3xl">
-              Explainable Insights
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              Insights &amp; Patterns
             </h1>
-            <p className="text-sm text-muted-foreground">
-              Transparent physiological baselines, contextual vulnerability
-              factors, and engineering simulations.
+            <p className="mt-1 text-sm text-muted-foreground">
+              Clear explanations of daily triggers, stress patterns, and optional health context.
             </p>
           </div>
         </div>
@@ -308,7 +307,7 @@ function InsightsInner() {
         <div
           role="tablist"
           aria-label="Insights views"
-          className="inline-flex flex-wrap rounded-xl border border-border bg-card p-1"
+          className="inline-flex flex-wrap rounded-full border border-border/80 bg-card p-1"
         >
           {(
             [

@@ -220,20 +220,19 @@ function OnboardingForm({ session }: { session: AuthSession }) {
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-border bg-card text-teal dark:text-mint">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-secondary text-teal dark:text-mint">
             <Sparkles className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="font-serif text-2xl font-semibold tracking-tight sm:text-3xl">
-              Onboarding & Dependence Reflection
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              Tell us about your routine
             </h1>
-            <p className="text-sm text-muted-foreground">
-              Map your smoking history and personal cues to build a realistic
-              quit plan.
+            <p className="mt-1 text-sm text-muted-foreground">
+              Share your habits and goals to shape a calm, realistic quit plan.
             </p>
           </div>
         </div>
-        <Badge variant="mint">Non-diagnostic educational intake</Badge>
+        <Badge variant="mint">Personal reflection · Not a diagnosis</Badge>
       </div>
 
       {loadError ? (

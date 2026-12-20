@@ -278,7 +278,7 @@ function WearableInner() {
         method: "PUT",
         body: JSON.stringify({
           preferred_source: prefSource,
-          device_label: prefDeviceLabel.trim() || "boAt Storm / Health Connect",
+          device_label: prefDeviceLabel.trim() || "Android Health Connect (optional device)",
           stale_threshold_minutes: Number(prefStaleMinutes),
           cooldown_minutes: Number(prefCooldownMinutes),
           auto_checkin_prompts_enabled: prefAutoPrompt,
@@ -363,16 +363,15 @@ function WearableInner() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-border bg-card text-teal dark:text-mint">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-secondary text-teal dark:text-mint">
             <Watch className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="font-serif text-2xl font-semibold tracking-tight sm:text-3xl">
-              Wearable & Health Connect Sync
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              Wearable &amp; Health Signals
             </h1>
-            <p className="text-sm text-muted-foreground">
-              Manage Health Connect imports, manual readings, personal MAD
-              baselines, and provenance isolation.
+            <p className="mt-1 text-sm text-muted-foreground">
+              Optional health sync, manual heart-rate logs, and your personal resting baseline.
             </p>
           </div>
         </div>

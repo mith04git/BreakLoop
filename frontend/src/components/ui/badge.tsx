@@ -9,9 +9,9 @@ const badgeVariants = cva(
       variant: {
         default:
           "border-transparent bg-forest text-cream dark:bg-teal dark:text-ink",
-        mint: "border-teal/25 bg-mint/45 text-forest dark:border-mint/30 dark:bg-mint/15 dark:text-mint",
-        outline: "border-border bg-transparent text-muted-foreground",
-        teal: "border-teal/30 bg-teal/10 text-teal dark:text-mint",
+        mint: "border-transparent bg-secondary text-forest dark:bg-secondary dark:text-mint",
+        outline: "border-border/90 bg-transparent text-muted-foreground",
+        teal: "border-transparent bg-amber-soft text-amber dark:bg-amber-soft dark:text-amber",
       },
     },
     defaultVariants: {

@@ -220,8 +220,8 @@ export function CravingAnalyticsPanel({
                   <Bar
                     dataKey="count"
                     name="Sessions"
-                    fill="#0D9488"
-                    radius={[6, 6, 0, 0]}
+                    fill="#2B7A68"
+                    radius={[8, 8, 0, 0]}
                   />
                 </BarChart>
               </ResponsiveContainer>

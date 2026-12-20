@@ -3,35 +3,45 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --forest: #103b32;
-  --teal: #0d9488;
-  --mint: #a7f3d0;
-  --cream: #f7f8f3;
-  --ink: #182420;
+  --forest: #123c32;
+  --teal: #2b7a68;
+  --mint: #cfe3d4;
+  --cream: #faf9f5;
+  --ink: #172420;
+  --amber: #c97a2b;
+  --amber-soft: #faf0e1;
 
-  --background: #f7f8f3;
-  --foreground: #182420;
+  --background: #faf9f5;
+  --foreground: #172420;
   --card: #ffffff;
-  --card-foreground: #182420;
-  --secondary: #edf2ec;
-  --secondary-foreground: #103b32;
-  --muted: #eef2ed;
-  --muted-foreground: #4c625a;
-  --border: #dce4de;
-  --ring: #0d9488;
+  --card-foreground: #172420;
+  --secondary: #eff4ef;
+  --secondary-foreground: #123c32;
+  --muted: #f2f5f1;
+  --muted-foreground: #586962;
+  --border: #e3ebe4;
+  --ring: #2b7a68;
 }
 
 .dark {
-  --background: #0b1613;
-  --foreground: #eff4f0;
-  --card: #11211d;
-  --card-foreground: #eff4f0;
-  --secondary: #172c26;
-  --secondary-foreground: #a7f3d0;
-  --muted: #162924;
-  --muted-foreground: #9cb3aa;
-  --border: #203932;
-  --ring: #2dd4bf;
+  --forest: #1b4d40;
+  --teal: #58b49c;
+  --mint: #a7d7be;
+  --cream: #f4f6f2;
+  --ink: #0c1714;
+  --amber: #e29b4f;
+  --amber-soft: #282118;
+
+  --background: #0c1613;
+  --foreground: #eef3ef;
+  --card: #12211c;
+  --card-foreground: #eef3ef;
+  --secondary: #192d27;
+  --secondary-foreground: #cfe3d4;
+  --muted: #162722;
+  --muted-foreground: #9cb0a8;
+  --border: #223831;
+  --ring: #58b49c;
 }
 
 @theme inline {
@@ -40,6 +50,8 @@
   --color-mint: var(--mint);
   --color-cream: var(--cream);
   --color-ink: var(--ink);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -52,8 +64,8 @@
   --color-border: var(--border);
   --color-ring: var(--ring);
 
-  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
@@ -67,6 +79,6 @@
   }
 
   body {
-    @apply bg-background text-foreground font-sans antialiased selection:bg-mint/60 selection:text-forest dark:selection:bg-teal/40 dark:selection:text-cream;
+    @apply bg-background text-foreground font-sans antialiased selection:bg-mint/70 selection:text-forest dark:selection:bg-teal/40 dark:selection:text-cream;
   }
 }

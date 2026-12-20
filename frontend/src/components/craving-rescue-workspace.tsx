@@ -379,16 +379,15 @@ function CravingRescueInner() {
       {/* Header + Tab Switch */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-border bg-card text-teal dark:text-mint">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-secondary text-teal dark:text-mint">
             <LifeBuoy className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="font-serif text-2xl font-semibold tracking-tight sm:text-3xl">
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
               Craving Rescue
             </h1>
-            <p className="text-sm text-muted-foreground">
-              Rapid urge support, adaptive activity recommendations, and craving
-              intelligence.
+            <p className="mt-1 text-sm text-muted-foreground">
+              Quick urge relief, tailored activities, and pattern tracking.
             </p>
           </div>
         </div>
@@ -396,7 +395,7 @@ function CravingRescueInner() {
         <div
           role="tablist"
           aria-label="Craving Rescue views"
-          className="inline-flex rounded-xl border border-border bg-card p-1"
+          className="inline-flex rounded-full border border-border/80 bg-card p-1"
         >
           <button
             type="button"
@@ -404,7 +403,7 @@ function CravingRescueInner() {
             aria-selected={activeTab === "rescue"}
             onClick={() => setActiveTab("rescue")}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer",
+              "inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors cursor-pointer",
               activeTab === "rescue"
                 ? "bg-forest text-cream dark:bg-teal dark:text-ink"
                 : "text-muted-foreground hover:text-foreground"
@@ -419,14 +418,14 @@ function CravingRescueInner() {
             aria-selected={activeTab === "analytics"}
             onClick={() => setActiveTab("analytics")}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer",
+              "inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors cursor-pointer",
               activeTab === "analytics"
                 ? "bg-forest text-cream dark:bg-teal dark:text-ink"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
             <Activity className="h-3.5 w-3.5" aria-hidden="true" />
-            Craving Intelligence
+            Your Patterns
           </button>
         </div>
       </div>

@@ -1,20 +1,10 @@
 import type { Metadata } from "next";
-import {
-  JetBrains_Mono,
-  Newsreader,
-  Plus_Jakarta_Sans,
-} from "next/font/google";
+import { JetBrains_Mono, Manrope } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
-const plusJakarta = Plus_Jakarta_Sans({
-  variable: "--font-plus-jakarta",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const newsreader = Newsreader({
-  variable: "--font-newsreader",
+const manrope = Manrope({
+  variable: "--font-manrope",
   subsets: ["latin"],
   display: "swap",
 });
@@ -27,11 +17,11 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "BreakLoop — Break the habit. Not the connection.",
+    default: "BreakLoop — Break the habit. Reclaim your life.",
     template: "%s | BreakLoop",
   },
   description:
-    "An evidence-informed, wearable-powered smoking cessation platform with personalized recovery plans, explainable wellness insights, and consent-based human support.",
+    "A calm, evidence-informed smoking cessation companion with personalized quit plans, immediate craving support, and trusted human connection.",
 };
 
 export default function RootLayout({
@@ -43,13 +33,13 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${plusJakarta.variable} ${newsreader.variable} ${jetbrainsMono.variable} h-full`}
+      className={`${manrope.variable} ${jetbrainsMono.variable} h-full`}
     >
       <body className="min-h-full flex flex-col">
         <ThemeProvider
           attribute="class"
-          defaultTheme="system"
-          enableSystem
+          defaultTheme="light"
+          enableSystem={false}
           disableTransitionOnChange
         >
           {children}

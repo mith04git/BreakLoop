@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { LifeBuoy, LogOut, Menu, ShieldAlert, X } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuthSession } from "@/lib/auth-client";
 import {
@@ -19,9 +18,9 @@ import { cn } from "@/lib/utils";
 
 const GROUP_LABELS: Record<NavGroup, string> = {
   core: "Recovery",
-  signals: "Signals & Context",
-  support: "Human Support",
-  account: "Account & Privacy",
+  signals: "Context & Events",
+  support: "Support & Resources",
+  account: "Account",
 };
 
 const GROUP_ORDER: NavGroup[] = ["core", "signals", "support", "account"];
@@ -49,21 +48,18 @@ export function AppShell({ children }: AppShellProps) {
       {/* Desktop Sidebar */}
       <aside
         aria-label="Primary application navigation"
-        className="hidden lg:flex lg:w-72 lg:shrink-0 lg:flex-col lg:border-r lg:border-border lg:bg-card/60"
+        className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-border/80 lg:bg-card/70"
       >
-        <div className="flex h-16 items-center justify-between border-b border-border px-5">
+        <div className="flex h-16 items-center px-5">
           <BrandLogo href="/" />
-          <Badge variant="outline" className="text-[11px]">
-            v1.0
-          </Badge>
         </div>
 
-        <nav className="flex-1 space-y-6 overflow-y-auto px-3.5 py-5">
+        <nav className="flex-1 space-y-5 overflow-y-auto px-3.5 py-3">
           {GROUP_ORDER.map((group) => {
             const items = APP_NAV_ITEMS.filter((item) => item.group === group);
             return (
               <div key={group} className="space-y-1.5">
-                <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80">
                   {GROUP_LABELS[group]}
                 </p>
                 <ul className="space-y-1">
@@ -78,25 +74,15 @@ export function AppShell({ children }: AppShellProps) {
                           href={item.href}
                           aria-current={isActive ? "page" : undefined}
                           className={cn(
-                            "flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            "flex items-center justify-between rounded-2xl px-3.5 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                             isActive
                               ? "bg-forest text-cream shadow-xs dark:bg-teal/20 dark:text-mint"
-                              : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                              : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
                           )}
                         >
                           <span className="flex items-center gap-3">
                             <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                             <span>{item.label}</span>
-                          </span>
-                          <span
-                            className={cn(
-                              "text-[10px] font-mono",
-                              isActive
-                                ? "text-mint dark:text-mint"
-                                : "text-muted-foreground/70"
-                            )}
-                          >
-                            {item.phase.replace("Phase ", "P")}
                           </span>
                         </Link>
                       </li>
@@ -108,18 +94,20 @@ export function AppShell({ children }: AppShellProps) {
           })}
         </nav>
 
-        <div className="border-t border-border p-4">
+        <div className="p-4">
           {hydrated && session ? (
-            <div className="rounded-2xl border border-border bg-background/80 p-3.5 text-xs">
+            <div className="rounded-2xl bg-secondary/70 p-4 text-xs">
               <p className="truncate font-semibold text-foreground">
                 {session.displayName || session.email}
               </p>
-              <p className="truncate text-muted-foreground">{session.email}</p>
+              <p className="mt-0.5 truncate text-muted-foreground">
+                {session.email}
+              </p>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                className="mt-3 w-full justify-center"
+                className="mt-3 w-full justify-center bg-card/80"
                 onClick={signOut}
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
@@ -127,17 +115,16 @@ export function AppShell({ children }: AppShellProps) {
               </Button>
             </div>
           ) : (
-            <div className="rounded-2xl border border-border bg-background/80 p-3.5 text-xs">
+            <div className="rounded-2xl bg-secondary/70 p-4 text-xs">
               <div className="mb-1.5 flex items-center gap-2 font-semibold text-foreground">
                 <ShieldAlert
                   className="h-3.5 w-3.5 text-teal dark:text-mint"
                   aria-hidden="true"
                 />
-                Evidence-informed care
+                Private &amp; personal
               </div>
               <p className="leading-relaxed text-muted-foreground">
-                Sign in to persist your quit plan, dependence reflection, and
-                craving check-ins.
+                Sign in to save your quit plan, daily progress, and craving notes.
               </p>
               <Button asChild size="sm" className="mt-3 w-full">
                 <Link href="/login">Sign in</Link>
@@ -150,14 +137,16 @@ export function AppShell({ children }: AppShellProps) {
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-background/85 px-4 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border/70 bg-background/85 px-4 backdrop-blur-md sm:px-8">
           <div className="flex items-center gap-3">
             <Button
               type="button"
               variant="ghost"
               size="icon"
               className="lg:hidden"
-              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-label={
+                mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"
+              }
               aria-expanded={mobileMenuOpen}
               onClick={() =>
                 setOpenMenuPath((prev) => (prev === pathname ? null : pathname))
@@ -177,13 +166,12 @@ export function AppShell({ children }: AppShellProps) {
                 {currentItem?.label ?? "Workspace"}
               </p>
               <p className="text-xs text-muted-foreground">
-                {currentItem?.description ??
-                  "Evidence-informed smoking cessation workspace"}
+                {currentItem?.description ?? "Your personal smoke-free space"}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <Button asChild variant="teal" size="sm" className="hidden sm:inline-flex">
               <Link href="/craving-rescue">
                 <LifeBuoy className="h-4 w-4" aria-hidden="true" />
@@ -231,15 +219,12 @@ export function AppShell({ children }: AppShellProps) {
                               "flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium",
                               isActive
                                 ? "bg-forest text-cream dark:bg-teal/20 dark:text-mint"
-                                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
                             )}
                           >
                             <span className="flex items-center gap-2.5">
                               <Icon className="h-4 w-4" aria-hidden="true" />
                               <span>{item.label}</span>
-                            </span>
-                            <span className="text-[11px] font-mono opacity-75">
-                              {item.phase.replace("Phase ", "P")}
                             </span>
                           </Link>
                         );
@@ -253,7 +238,7 @@ export function AppShell({ children }: AppShellProps) {
         ) : null}
 
         {/* Page Content */}
-        <main className="flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-10 lg:py-8 lg:pb-10">
+        <main className="flex-1 px-4 py-7 pb-24 sm:px-8 lg:px-10 lg:py-9 lg:pb-12">
           {children}
         </main>
       </div>
@@ -261,7 +246,7 @@ export function AppShell({ children }: AppShellProps) {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Quick mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border/80 bg-card/95 backdrop-blur-md lg:hidden"
       >
         <ul className="grid grid-cols-5">
           {mobilePrimaryItems.map((item) => {

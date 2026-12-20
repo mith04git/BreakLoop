@@ -408,16 +408,15 @@ function SupportCircleInner() {
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-border bg-card text-teal dark:text-mint">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-secondary text-teal dark:text-mint">
             <Users className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="font-serif text-2xl font-semibold tracking-tight sm:text-3xl">
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
               Trusted Support Circle
             </h1>
-            <p className="text-sm text-muted-foreground">
-              Consent-gated human support: contacts accept before receiving any
-              outreach, and nothing is ever sent automatically.
+            <p className="mt-1 text-sm text-muted-foreground">
+              People you trust opt in first—requests are only sent when you explicitly ask.
             </p>
           </div>
         </div>

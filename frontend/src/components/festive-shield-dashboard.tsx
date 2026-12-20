@@ -606,8 +606,8 @@ function FestiveShieldInner() {
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs text-muted-foreground">
-              Scheduled check-ins run automatically via AWS EventBridge when
-              deployed, and can also be tested directly here in local mode.
+              Gentle check-ins arrive automatically on schedule during your
+              event, and you can preview a check-in tick below anytime.
             </div>
             <Button type="button" size="sm" onClick={resetFormForCreate}>
               <Plus className="h-4 w-4" aria-hidden="true" />

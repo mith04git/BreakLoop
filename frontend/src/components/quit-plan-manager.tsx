@@ -270,22 +270,21 @@ function QuitPlanEditor() {
     <div className="mx-auto max-w-5xl space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-border bg-card text-teal dark:text-mint">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-secondary text-teal dark:text-mint">
             <Compass className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="font-serif text-2xl font-semibold tracking-tight sm:text-3xl">
-              Personalized Quit Plan
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              Your Quit Plan
             </h1>
-            <p className="text-sm text-muted-foreground">
-              Adjust your strategy, financial cost calculator, and if-then
-              coping playbook anytime.
+            <p className="mt-1 text-sm text-muted-foreground">
+              Adjust your pace, savings calculator, and if-then coping rules anytime.
             </p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <Badge variant="mint">
-            Active streak since {formatShortTimestamp(streakAnchor)}
+            Started {formatShortTimestamp(streakAnchor)}
           </Badge>
           {setbackCount > 0 ? (
             <Badge variant="outline">

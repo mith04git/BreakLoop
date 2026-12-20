@@ -7,7 +7,6 @@ import { ArrowLeft, Loader2, Lock, MailCheck } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { SafetyNotice } from "@/components/safety-notice";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -21,7 +20,6 @@ import { Label } from "@/components/ui/label";
 import {
   ApiClientError,
   confirmCognitoSignUp,
-  isCognitoConfigured,
   registerAccount,
   signInAccount,
 } from "@/lib/auth-client";
@@ -33,7 +31,6 @@ interface AuthFormProps {
 export function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
   const isLogin = mode === "login";
-  const cognitoActive = isCognitoConfigured();
 
   const [displayName, setDisplayName] = React.useState("");
   const [email, setEmail] = React.useState("");
@@ -96,48 +93,43 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <header className="flex h-16 items-center justify-between border-b border-border px-4 sm:px-6">
+      <header className="flex h-16 items-center justify-between px-4 sm:px-8">
         <BrandLogo href="/" />
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <Button asChild variant="ghost" size="sm">
             <Link href="/">
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              Home
+              Back home
             </Link>
           </Button>
         </div>
       </header>
 
-      <main className="flex flex-1 items-center justify-center px-4 py-10">
-        <div className="w-full max-w-md space-y-5">
+      <main className="flex flex-1 items-center justify-center px-4 py-12">
+        <div className="w-full max-w-md space-y-6">
           <Card>
-            <CardHeader className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-forest dark:text-mint">
-                  {awaitingConfirmation ? (
-                    <MailCheck className="h-5 w-5" aria-hidden="true" />
-                  ) : (
-                    <Lock className="h-5 w-5" aria-hidden="true" />
-                  )}
-                </div>
-                <Badge variant="outline" className="text-[11px]">
-                  {cognitoActive ? "Amazon Cognito" : "Local Dev Auth"}
-                </Badge>
+            <CardHeader className="space-y-3 pb-4">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-secondary text-forest dark:text-mint">
+                {awaitingConfirmation ? (
+                  <MailCheck className="h-5 w-5" aria-hidden="true" />
+                ) : (
+                  <Lock className="h-5 w-5" aria-hidden="true" />
+                )}
               </div>
-              <CardTitle className="font-serif text-2xl">
+              <CardTitle className="text-2xl font-semibold tracking-tight">
                 {awaitingConfirmation
-                  ? "Verify your email"
+                  ? "Check your inbox"
                   : isLogin
-                    ? "Welcome back to BreakLoop"
-                    : "Start your quit journey"}
+                    ? "Welcome back"
+                    : "Begin your smoke-free plan"}
               </CardTitle>
               <CardDescription>
                 {awaitingConfirmation
-                  ? `Enter the verification code sent to ${email} to finish activating your account.`
+                  ? `Enter the 6-digit verification code sent to ${email} to continue.`
                   : isLogin
-                    ? "Sign in to view your recovery dashboard, quit plan, and check-ins."
-                    : "Create a private account to map your smoking history and personalized quit plan."}
+                    ? "Sign in to access your quit plan, daily progress, and craving tools."
+                    : "Create a private space to map your habits, triggers, and trusted support."}
               </CardDescription>
             </CardHeader>
 
@@ -147,13 +139,13 @@ export function AuthForm({ mode }: AuthFormProps) {
                   <>
                     {!isLogin ? (
                       <div className="space-y-1.5">
-                        <Label htmlFor="displayName">Preferred name</Label>
+                        <Label htmlFor="displayName">Your first name</Label>
                         <Input
                           id="displayName"
                           name="displayName"
                           type="text"
                           autoComplete="name"
-                          placeholder="How should BreakLoop greet you?"
+                          placeholder="How should we greet you?"
                           value={displayName}
                           onChange={(e) => setDisplayName(e.target.value)}
                           disabled={submitting}
@@ -189,7 +181,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                         placeholder={
                           isLogin
                             ? "Enter your password"
-                            : "Minimum 8 characters"
+                            : "At least 8 characters"
                         }
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
@@ -217,32 +209,32 @@ export function AuthForm({ mode }: AuthFormProps) {
                 {errorMessage ? (
                   <div
                     role="alert"
-                    className="rounded-xl border border-red-300 bg-red-50 px-3.5 py-2.5 text-xs text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200"
+                    className="rounded-2xl border border-red-200 bg-red-50/90 px-4 py-3 text-xs text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
                   >
                     {errorMessage}
                   </div>
                 ) : null}
 
-                <Button type="submit" className="w-full" disabled={submitting}>
+                <Button type="submit" size="lg" className="w-full" disabled={submitting}>
                   {submitting ? (
                     <>
                       <Loader2
                         className="h-4 w-4 animate-spin"
                         aria-hidden="true"
                       />
-                      Please wait...
+                      Signing in...
                     </>
                   ) : awaitingConfirmation ? (
                     "Confirm & continue"
                   ) : isLogin ? (
                     "Sign in"
                   ) : (
-                    "Create account"
+                    "Start your journey"
                   )}
                 </Button>
               </form>
 
-              <div className="mt-5 border-t border-border pt-4 text-center text-xs text-muted-foreground">
+              <div className="mt-6 border-t border-border/80 pt-5 text-center text-xs text-muted-foreground">
                 {isLogin ? (
                   <>
                     New to BreakLoop?{" "}

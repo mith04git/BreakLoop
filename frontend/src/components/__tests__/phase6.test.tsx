@@ -25,13 +25,22 @@ describe("Phase 6 Festive Shield, NYE Demo & Audit Fixes", () => {
     expect(screen.getByText(/Sign in to access Festive Shield/i)).toBeTruthy();
   });
 
-  it("removes stale Phase 4 EventBridge teaser text from LandingPage", () => {
+  it("renders refined hero, preview metrics, and non-technical copy on LandingPage", () => {
     render(<LandingPage />);
     expect(
       screen.queryByText(/Scheduled via Amazon EventBridge in Phase 4/i)
     ).toBeNull();
+    expect(screen.queryByText(/Urges ridden out/i)).toBeNull();
     expect(
-      screen.getByText(/EventBridge-ready scheduling & isolated NYE demo active/i)
+      screen.getByRole("heading", {
+        level: 1,
+        name: /Break the habit\. Reclaim your life\./i,
+      })
+    ).toBeTruthy();
+    expect(screen.getByText(/Cravings overcome/i)).toBeTruthy();
+    expect(screen.getByText(/Money saved/i)).toBeTruthy();
+    expect(
+      screen.getByText(/Includes an interactive New Year's Eve walkthrough/i)
     ).toBeTruthy();
   });
 

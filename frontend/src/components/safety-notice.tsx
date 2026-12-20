@@ -16,7 +16,7 @@ export function SafetyNotice({
     <aside
       aria-label={title}
       className={cn(
-        "flex items-start gap-3 rounded-2xl border border-border bg-card/70 px-4 py-3.5 text-xs leading-relaxed text-muted-foreground",
+        "flex items-start gap-3 rounded-2xl bg-secondary/75 px-4 py-3.5 text-xs leading-relaxed text-muted-foreground",
         className
       )}
     >
