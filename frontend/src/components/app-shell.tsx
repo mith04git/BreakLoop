@@ -72,6 +72,7 @@ export function AppShell({ children }: AppShellProps) {
                       <li key={item.href}>
                         <Link
                           href={item.href}
+                          prefetch={false}
                           aria-current={isActive ? "page" : undefined}
                           className={cn(
                             "flex items-center justify-between rounded-2xl px-3.5 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -127,7 +128,7 @@ export function AppShell({ children }: AppShellProps) {
                 Sign in to save your quit plan, daily progress, and craving notes.
               </p>
               <Button asChild size="sm" className="mt-3 w-full">
-                <Link href="/login">Sign in</Link>
+                <Link href="/login" prefetch={false}>Sign in</Link>
               </Button>
             </div>
           )}
@@ -173,7 +174,7 @@ export function AppShell({ children }: AppShellProps) {
 
           <div className="flex items-center gap-2.5">
             <Button asChild variant="teal" size="sm" className="hidden sm:inline-flex">
-              <Link href="/craving-rescue">
+              <Link href="/craving-rescue" prefetch={false}>
                 <LifeBuoy className="h-4 w-4" aria-hidden="true" />
                 Craving Rescue
               </Link>
@@ -215,6 +216,7 @@ export function AppShell({ children }: AppShellProps) {
                           <Link
                             key={item.href}
                             href={item.href}
+                            prefetch={false}
                             className={cn(
                               "flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium",
                               isActive
@@ -256,6 +258,7 @@ export function AppShell({ children }: AppShellProps) {
               <li key={item.href}>
                 <Link
                   href={item.href}
+                  prefetch={false}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
                     "flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium transition-colors",

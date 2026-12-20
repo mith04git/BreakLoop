@@ -955,7 +955,7 @@ function CravingRescueInner() {
                     </div>
                     <p>{supportHandoff.message}</p>
                     <Button asChild variant="outline" size="sm">
-                      <Link href="/support-circle">
+                      <Link href="/support-circle" prefetch={false}>
                         Manage Support Request
                       </Link>
                     </Button>
@@ -981,7 +981,7 @@ function CravingRescueInner() {
                     Start a new session
                   </Button>
                   <Button asChild variant="ghost">
-                    <Link href="/resources">Cessation Resources</Link>
+                    <Link href="/resources" prefetch={false}>Cessation Resources</Link>
                   </Button>
                 </div>
               </CardContent>

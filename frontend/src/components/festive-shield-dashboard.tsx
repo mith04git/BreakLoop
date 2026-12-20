@@ -595,7 +595,7 @@ function FestiveShieldInner() {
             </div>
             {ackPrefillHref ? (
               <Button asChild size="sm">
-                <Link href={ackPrefillHref}>Open Craving Rescue</Link>
+                <Link href={ackPrefillHref} prefetch={false}>Open Craving Rescue</Link>
               </Button>
             ) : null}
           </CardContent>
@@ -983,12 +983,13 @@ function FestiveShieldInner() {
                             )}&mood=social&event_context=${encodeURIComponent(
                               selectedEvent.title
                             )}`}
+                            prefetch={false}
                           >
                             Open Craving Rescue with Event Context
                           </Link>
                         </Button>
                         <Button asChild variant="outline" size="sm">
-                          <Link href="/support-circle">
+                          <Link href="/support-circle" prefetch={false}>
                             <HeartHandshake className="h-3.5 w-3.5" />
                             Request Human Support
                           </Link>

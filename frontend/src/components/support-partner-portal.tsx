@@ -270,7 +270,7 @@ export function SupportPartnerPortal() {
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <Button asChild variant="ghost" size="sm">
-            <Link href="/">
+            <Link href="/" prefetch={false}>
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               Home
             </Link>

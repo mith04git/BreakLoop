@@ -87,7 +87,7 @@ export default function ResourcesPage() {
           </div>
         </div>
         <Button asChild variant="teal" size="sm">
-          <Link href="/craving-rescue">
+          <Link href="/craving-rescue" prefetch={false}>
             <LifeBuoy className="h-4 w-4" aria-hidden="true" />
             Open Craving Rescue
           </Link>

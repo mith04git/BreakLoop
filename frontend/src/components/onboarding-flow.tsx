@@ -272,13 +272,13 @@ function OnboardingForm({ session }: { session: AuthSession }) {
             </p>
             <div className="flex flex-wrap gap-2">
               <Button asChild size="sm">
-                <Link href="/dashboard">
+                <Link href="/dashboard" prefetch={false}>
                   Open Recovery Dashboard
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </Button>
               <Button asChild variant="outline" size="sm">
-                <Link href="/quit-plan">Fine-tune Quit Plan</Link>
+                <Link href="/quit-plan" prefetch={false}>Fine-tune Quit Plan</Link>
               </Button>
             </div>
           </CardContent>

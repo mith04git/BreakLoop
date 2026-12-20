@@ -425,7 +425,7 @@ function SupportCircleInner() {
             {acceptedCount} accepted contact{acceptedCount === 1 ? "" : "s"}
           </Badge>
           <Button asChild variant="outline" size="sm">
-            <Link href="/settings">Consent & Privacy Settings</Link>
+            <Link href="/settings" prefetch={false}>Consent & Privacy Settings</Link>
           </Button>
           <Button type="button" variant="ghost" size="sm" onClick={loadAll}>
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />

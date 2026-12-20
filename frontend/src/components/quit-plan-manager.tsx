@@ -247,7 +247,7 @@ function QuitPlanEditor() {
           </CardHeader>
           <CardContent>
             <Button asChild>
-              <Link href="/onboarding">Start Onboarding</Link>
+              <Link href="/onboarding" prefetch={false}>Start Onboarding</Link>
             </Button>
           </CardContent>
         </Card>

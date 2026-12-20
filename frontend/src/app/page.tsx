@@ -100,6 +100,7 @@ export default function LandingPage() {
             </a>
             <Link
               href="/resources"
+              prefetch={false}
               className="transition-colors hover:text-foreground"
             >
               Resources
@@ -114,10 +115,10 @@ export default function LandingPage() {
               size="sm"
               className="hidden sm:inline-flex"
             >
-              <Link href="/login">Sign in</Link>
+              <Link href="/login" prefetch={false}>Sign in</Link>
             </Button>
             <Button asChild size="sm">
-              <Link href="/register">Start your journey</Link>
+              <Link href="/register" prefetch={false}>Start your journey</Link>
             </Button>
           </div>
         </div>
@@ -148,7 +149,7 @@ export default function LandingPage() {
 
               <div className="flex flex-wrap items-center gap-3.5">
                 <Button asChild size="lg">
-                  <Link href="/register">
+                  <Link href="/register" prefetch={false}>
                     Start your journey
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
@@ -191,6 +192,7 @@ export default function LandingPage() {
                   <Link
                     key={card.title}
                     href={card.href}
+                    prefetch={false}
                     className="group flex flex-col justify-between rounded-3xl border border-border/80 bg-card p-6 transition-all duration-150 hover:-translate-y-0.5 hover:border-teal/40"
                   >
                     <div className="space-y-4">
@@ -274,7 +276,7 @@ export default function LandingPage() {
                   size="lg"
                   className="bg-amber-soft text-forest hover:bg-cream"
                 >
-                  <Link href="/festive-shield">
+                  <Link href="/festive-shield" prefetch={false}>
                     Explore Festive Shield
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
@@ -342,19 +344,19 @@ export default function LandingPage() {
           <BrandLogo href="/" showTagline />
 
           <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-muted-foreground">
-            <Link href="/dashboard" className="hover:text-foreground">
+            <Link href="/dashboard" prefetch={false} className="hover:text-foreground">
               Dashboard
             </Link>
-            <Link href="/craving-rescue" className="hover:text-foreground">
+            <Link href="/craving-rescue" prefetch={false} className="hover:text-foreground">
               Craving Rescue
             </Link>
-            <Link href="/resources" className="hover:text-foreground">
+            <Link href="/resources" prefetch={false} className="hover:text-foreground">
               Quitlines &amp; Resources
             </Link>
-            <Link href="/support-partner" className="hover:text-foreground">
+            <Link href="/support-partner" prefetch={false} className="hover:text-foreground">
               Support Partner
             </Link>
-            <Link href="/login" className="hover:text-foreground">
+            <Link href="/login" prefetch={false} className="hover:text-foreground">
               Sign in
             </Link>
           </div>

@@ -570,7 +570,7 @@ function TrustedSupportPrepActivity() {
     <div className="space-y-4 rounded-2xl border border-border bg-background/70 p-5">
       <div className="rounded-xl border border-teal/35 bg-secondary/40 p-3.5 text-xs leading-relaxed text-foreground">
         Reach out to an accepted contact in your{" "}
-        <Link href="/support-circle" className="font-semibold underline">
+        <Link href="/support-circle" prefetch={false} className="font-semibold underline">
           Trusted Support Circle
         </Link>{" "}
         (requires explicit consent &amp; invitation acceptance), or copy the
@@ -583,14 +583,14 @@ function TrustedSupportPrepActivity() {
 
       <div className="flex flex-wrap gap-2">
         <Button asChild size="sm">
-          <Link href="/support-circle">Open Support Circle</Link>
+          <Link href="/support-circle" prefetch={false}>Open Support Circle</Link>
         </Button>
         <Button type="button" variant="outline" size="sm" onClick={copyDraft}>
           <Copy className="h-3.5 w-3.5" aria-hidden="true" />
           {copied ? "Copied message draft" : "Copy message draft"}
         </Button>
         <Button asChild variant="ghost" size="sm">
-          <Link href="/resources">Open Quitlines &amp; Resources</Link>
+          <Link href="/resources" prefetch={false}>Open Quitlines &amp; Resources</Link>
         </Button>
       </div>
     </div>
@@ -610,7 +610,7 @@ function EvidenceGuideActivity() {
         or clinician-guided cessation options improves long-term comfort.
       </p>
       <Button asChild variant="outline" size="sm">
-        <Link href="/resources">View WHO & Smokefree.gov Resources</Link>
+        <Link href="/resources" prefetch={false}>View WHO & Smokefree.gov Resources</Link>
       </Button>
     </div>
   );

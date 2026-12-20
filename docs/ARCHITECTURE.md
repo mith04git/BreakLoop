@@ -11,7 +11,7 @@ BreakLoop/
 ├── frontend/        # Next.js App Router (TypeScript, Tailwind CSS, shadcn/ui, Recharts, Framer Motion)
 ├── backend/         # Python 3.12 AWS Lambda handlers, domain logic, Pytest suite
 ├── mobile/          # Android Health Connect companion app (Kotlin, planned Phase 3)
-├── infrastructure/  # AWS SAM template (HTTP API, Lambda, Cognito, DynamoDB, EventBridge, SNS/SES)
+├── infrastructure/  # AWS SAM template (HTTP API, Lambda, Cognito, DynamoDB, EventBridge, SES)
 └── docs/            # Architecture & Phased Implementation Plan
 ```
 
@@ -24,21 +24,21 @@ BreakLoop/
                                                                             ▼
                                                 [DynamoDB On-Demand Tables + TTL]
                                                                             │
-                                                [EventBridge] ◀──▶ [SNS / SES Outreach]
+                                                [EventBridge] ◀──▶ [Amazon SES Outreach]
 ```
 
 ## 3. Core Architectural Pillars
 
 ### 3.1 Frontend (`frontend/`)
 - **Next.js App Router** with clear route separation between public marketing/auth pages (`/`, `/login`, `/register`, `/support-partner`) and the authenticated wellness workspace (`/onboarding`, `/dashboard`, `/quit-plan`, `/craving-rescue`, `/wearable`, `/insights`, `/festive-shield`, `/support-circle`, `/resources`, `/settings`).
-- **Design System**: Forest green (`#103B32`), Teal (`#0D9488`), Mint (`#A7F3D0`), Cream (`#F7F8F3`), and Dark ink (`#182420`) tokens with full light/dark theme support.
+- **Design System**: Warm off-white (`#FAF9F5`), Forest green (`#123C32`), Soft sage (`#EFF4EF` / `#CFE3D4`), Restrained warm amber (`#C97A2B`), and Dark ink (`#172420`) tokens with light mode default and refined dark mode support.
 - **No Fabricated Data**: Unimplemented modules in Phase 1 display explicit readiness placeholders instead of fake metrics.
 
 ### 3.2 Serverless Backend (`backend/` & `infrastructure/`)
 - **Amazon API Gateway (HTTP API v2)** routing authenticated requests to single-purpose **Python AWS Lambda** functions (`arm64`).
 - **Amazon Cognito** for user authentication and JWT validation at the API Gateway authorizer layer.
 - **Amazon DynamoDB** (`PAY_PER_REQUEST` on-demand billing) for users, quit plans, craving/smoke check-ins, wearable signals, intervention feedback, support circle memberships, and support requests.
-- **Amazon EventBridge + SNS/SES** for idempotent, consent-based support outreach, scheduled retries, cancellations, and **Festive Shield** winter event check-ins (Christmas parties, New Year celebrations, winter weddings).
+- **Amazon EventBridge + Amazon SES** for idempotent, consent-based support outreach, scheduled retries, cancellations, and **Festive Shield** winter event check-ins (Christmas parties, New Year celebrations, winter weddings).
 - **Amazon CloudWatch** structured JSON logs and alarms without PII leakage.
 - **Amazon Bedrock (Optional)** disabled by default (`BEDROCK_ENABLED=false`) and reserved strictly for optional non-clinical coaching summaries—never for clinical decisions or core vulnerability scoring.
 

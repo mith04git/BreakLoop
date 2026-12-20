@@ -50,10 +50,10 @@ export function AuthGuard({ children, moduleName }: AuthGuardProps) {
           </CardHeader>
           <CardContent className="flex flex-wrap gap-3">
             <Button asChild>
-              <Link href="/login">Sign in</Link>
+              <Link href="/login" prefetch={false}>Sign in</Link>
             </Button>
             <Button asChild variant="outline">
-              <Link href="/register">Create account</Link>
+              <Link href="/register" prefetch={false}>Create account</Link>
             </Button>
           </CardContent>
         </Card>

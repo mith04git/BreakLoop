@@ -98,7 +98,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <Button asChild variant="ghost" size="sm">
-            <Link href="/">
+            <Link href="/" prefetch={false}>
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               Back home
             </Link>
@@ -240,6 +240,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                     New to BreakLoop?{" "}
                     <Link
                       href="/register"
+                      prefetch={false}
                       className="font-semibold text-forest hover:underline dark:text-mint"
                     >
                       Create an account
@@ -250,6 +251,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                     Already have an account?{" "}
                     <Link
                       href="/login"
+                      prefetch={false}
                       className="font-semibold text-forest hover:underline dark:text-mint"
                     >
                       Sign in

@@ -8,8 +8,8 @@ BreakLoop is an evidence-informed smoking cessation platform built for **AWS Win
 
 ## Implementation & Hardware Transparency
 
-- **Live Website**: [https://breakloop.amplify.app](https://breakloop.amplify.app) (static Next.js export hosted on AWS Amplify Hosting; full route bundle packaged in `frontend/breakloop-amplify-dist.zip`)
-- **Implemented & tested end-to-end**: Authentication (Cognito `USER_PASSWORD_AUTH`), onboarding, personalized quit plan, recovery dashboard, Craving Rescue + adaptive ranking, Craving Intelligence analytics, explainable vulnerability engine, Trusted Support Circle + Partner Portal (with Amazon SES outreach), Festive Shield (winter social event protection, timezone scheduling, EventBridge sweep, reflection feedback, and isolated 9-step NYE demo), cessation resources, and Privacy & Settings.
+- **Live Website**: [https://breakloop.amplify.app](https://breakloop.amplify.app) (Next.js 16.5.3 static export hosted on AWS Amplify Hosting with all 14 routes verified live at HTTP 200)
+- **Verified Features End-to-End**: Cognito authentication (`USER_PASSWORD_AUTH`, `USER_SRP_AUTH`, `REFRESH_TOKEN_AUTH`), onboarding & Fagerström-informed educational dependence reflection, personalized quit plan & financial savings calculator, recovery dashboard with streak momentum ring & check-ins, Craving Rescue + adaptive Python ranking & Craving Intelligence analytics, explainable vulnerability engine (`simulated_dev` stream & benchmark), Festive Shield (timezone/overnight events, EventBridge sweep, post-event reflection, and 9-step NYE demo), Trusted Support Circle + single-use token Partner Portal (with live Amazon SES dispatch), cessation resources, and scoped Privacy & Settings data controls.
 - **Optional wearable integration**: All core cessation features work without a smartwatch. Manual sensor input and Android Health Connect JSON/API import are optional contextual inputs.
 - **Demonstration simulation**: Real-time synthetic heart-rate stream simulator on `/wearable` and 9-step isolated NYE walkthrough on `/festive-shield` (explicitly marked `simulated_dev` and isolated from real baselines/records).
 - **Unverified hardware integration**: Live **boAt Storm** heart-rate synchronization is unavailable on the tested phone and remains an unverified optional path inside `mobile/`—BreakLoop never claims live boAt Storm hardware connectivity.
@@ -33,7 +33,7 @@ BreakLoop/
 ├── frontend/        # Next.js App Router, TypeScript, Tailwind CSS, shadcn/ui, Recharts, Framer Motion
 ├── backend/         # Python AWS Lambda handlers, schemas, safety guardrails, Pytest
 ├── mobile/          # Android Health Connect companion specs & Kotlin module (Phase 4)
-├── infrastructure/  # AWS SAM template (HTTP API, Lambda, Cognito, DynamoDB, EventBridge, SNS/SES)
+├── infrastructure/  # AWS SAM template (HTTP API, Lambda, Cognito, DynamoDB, EventBridge, SES)
 └── docs/            # ARCHITECTURE.md & IMPLEMENTATION_PLAN.md
 ```
 
@@ -72,32 +72,57 @@ npm run build
 
 ## Deployed AWS Architecture (`ap-south-1`)
 
-BreakLoop runs a serverless, pay-per-request architecture defined in [infrastructure/template.yaml](infrastructure/template.yaml):
+BreakLoop runs a serverless, pay-per-request architecture defined in [infrastructure/template.yaml](infrastructure/template.yaml) (1 Cognito User Pool, 1 Cognito App Client, 1 API Gateway HTTP API v2, 16 ARM64 Python 3.12 AWS Lambda functions, 12 DynamoDB `PAY_PER_REQUEST` tables, 1 EventBridge schedule rule, Amazon SES, and AWS Amplify Hosting):
+
+```mermaid
+flowchart TB
+  User["User Browser & Mobile Web"] -->|"HTTPS Static Assets"| Amplify["AWS Amplify Hosting (https://breakloop.amplify.app)"]
+  Partner["Trusted Support Partner"] -->|"Single-Use Token Link (/support-partner)"| Amplify
+
+  User -->|"Sign-up & Sign-in (JWT)"| Cognito["1 Amazon Cognito User Pool + 1 App Client"]
+  User -->|"Bearer JWT + HTTPS REST"| ApiGw["1 Amazon API Gateway HTTP API v2 (/prod)"]
+  Partner -->|"Unauthenticated Token Verification"| ApiGw
+
+  ApiGw -->|"Cognito JWT Authorizer"| CoreLambdas["15 Domain AWS Lambdas (Python 3.12 ARM64)"]
+  ApiGw -->|"Auth NONE (Token-Hashed Guard)"| PartnerLambda["SupportPartnerFunction (Included in 15 HTTP Lambdas)"]
+
+  Schedule["1 Amazon EventBridge Schedule Rule (rate 5 minutes)"] -->|"Periodic Sweep"| SweepLambda["1 SchedulerSweepFunction (Python 3.12 ARM64)"]
+
+  CoreLambdas -->|"Read / Write / Conditional Locking"| DDB["12 Amazon DynamoDB Tables (PAY_PER_REQUEST + SSE)"]
+  PartnerLambda -->|"Token Hash GSIs + Optimistic Concurrency"| DDB
+  SweepLambda -->|"Timeouts, Backup Escalation & Check-ins"| DDB
+
+  CoreLambdas -->|"SendEmail (aws_ses)"| SES["Amazon SES (ap-south-1)"]
+  SweepLambda -->|"Backup Escalation & Festive Reminders"| SES
+  SES -->|"Minimal-Disclosure Links"| Partner
+
+  CoreLambdas -.->|"Logs & Metrics"| CW["Amazon CloudWatch"]
+  SweepLambda -.->|"Logs & Metrics"| CW
+```
 
 - **Frontend Hosting**: Next.js 16.5.3 static export (`output: "export"`, `trailingSlash: true`) served via AWS Amplify Hosting (`https://breakloop.amplify.app`), authenticating directly with Amazon Cognito and calling HTTP API v2.
-- **Authentication**: Amazon Cognito User Pool + App Client (`USER_PASSWORD_AUTH`, `USER_SRP_AUTH`, `REFRESH_TOKEN_AUTH`).
-- **API & Compute**: Amazon API Gateway HTTP API v2 (`CorsAllowOrigin` locked to `https://breakloop.amplify.app`) with Cognito JWT default authorizer backing 16 ARM64 Python 3.12 AWS Lambda functions packaged without Docker via [infrastructure/package-lambdas.ps1](infrastructure/package-lambdas.ps1) (`manylinux2014_aarch64` `cp312` wheels).
-- **Persistence**: 12 encrypted (`SSEEnabled: true`) Amazon DynamoDB `PAY_PER_REQUEST` tables (`users`, `quit-plans`, `checkins`, `craving-sessions`, `intervention-history`, `wearable-signals`, `wearable-preferences`, `vulnerability-history`, `trusted-contacts`, `support-requests`, `support-events`, `festive-events`).
-- **Scheduling & Messaging**: Dedicated EventBridge 5-minute sweep rule (`SchedulerSweepFunction`) for support request timeouts/escalations and Festive Shield check-ins; Amazon SES (`NOTIFICATION_PROVIDER=aws_ses`) for minimal-disclosure invitation and support emails linking to `/support-partner`.
+- **Authentication**: Amazon Cognito User Pool (`BreakLoopUserPool`) + App Client (`BreakLoopUserPoolClient`).
+- **API & Compute**: Amazon API Gateway HTTP API v2 (`BreakLoopHttpApi`, `CorsAllowOrigin` locked to `https://breakloop.amplify.app`) backing **16 ARM64 Python 3.12 AWS Lambda functions** (**15 HTTP endpoints** including `SupportPartnerFunction` + **1 EventBridge-triggered worker** `SchedulerSweepFunction`), packaged without Docker via [infrastructure/package-lambdas.ps1](infrastructure/package-lambdas.ps1) (`manylinux2014_aarch64` `cp312` wheels).
+- **Persistence**: **12 encrypted (`SSEEnabled: true`) Amazon DynamoDB `PAY_PER_REQUEST` tables** (`UsersTable`, `QuitPlansTable`, `CheckInsTable`, `CravingSessionsTable`, `InterventionHistoryTable`, `WearableSignalsTable`, `WearablePreferencesTable`, `VulnerabilityHistoryTable`, `TrustedContactsTable`, `SupportRequestsTable`, `SupportEventsTable`, `FestiveEventsTable`).
+- **Scheduling & Messaging**: Amazon EventBridge 5-minute sweep rule (`SchedulerSweepFunctionEscalationAndFestiveSweepSchedule`) for support timeouts/escalations and Festive Shield check-ins; Amazon SES (`NOTIFICATION_PROVIDER=aws_ses`) for minimal-disclosure invitation and support emails linking to `/support-partner`.
 
 ## Verified Test & Production Checks
 
 - **Backend**: `ruff check backend` (0 errors) and `pytest backend\tests` — **33 passed** across Phases 1–6.
 - **Frontend**: `npm run lint` (0 errors), `npm run typecheck` (0 errors), `npm test` (`vitest run`) — **9 test files / 22 tests passed**, and `npm run build` static export generated **17/17** routes cleanly.
-- **Live AWS Integration (`breakloop-prod`, `ap-south-1`)**: Verified CORS preflight (`OPTIONS -> 204`) and `Access-Control-Allow-Origin: https://breakloop.amplify.app`, unauthenticated `401` enforcement, Cognito login (`USER_PASSWORD_AUTH`), `PUT /onboarding`, `GET /dashboard`, `POST /craving-sessions` + feedback, `POST /vulnerability/assess-stream` (`simulated_dev`), `POST /festive-shield/events` + 9-step NYE demo, and live Amazon SES dispatch (`status: accepted_by_ses`).
+- **Live AWS Integration (`breakloop-prod`, `ap-south-1` & `https://breakloop.amplify.app`)**: Verified HTTP `200` on all 14 public/app routes, zero horizontal overflow across desktop (`1280×800`) and mobile (`390×844`) viewports, CORS preflight (`OPTIONS -> 204`) and `Access-Control-Allow-Origin: https://breakloop.amplify.app`, Cognito `USER_PASSWORD_AUTH` login, `PUT /onboarding`, `GET`/`PUT /quit-plan`, `POST /check-ins`, `GET /dashboard`, `POST /craving-sessions` + feedback + analytics, `POST /vulnerability/assess-stream` (`simulated_dev`), `POST /festive-shield/events` + check-in/reflection + 9-step NYE demo, Support Circle consent guard + live Amazon SES dispatch (`status: accepted_by_ses`), and scoped history deletion.
 
 ## Known Limitations
 
-- **Amazon SES Sandbox**: Recipient email addresses must be verified in Amazon SES (`ap-south-1`) until SES production access is granted.
-- **Wearable Hardware Integration**: Live **boAt Storm** heart-rate sync is unverified on tested mobile hardware; Android Health Connect JSON/API import, manual input, and synthetic simulation remain optional contextual inputs.
-- **Amplify Static Hosting Subroutes**: If deploying via manual ZIP upload in AWS Amplify Console, upload the contents of `frontend/out/` (packaged in `frontend/breakloop-amplify-dist.zip`) directly at archive root so `/_next/` chunks and static route folders resolve cleanly.
-- **Not Clinically Validated**: Vulnerability heuristics and intervention rankings are explainable engineering models, not clinical relapse prediction or diagnostic tools.
+- **Amazon SES Sandbox**: Recipient email addresses must be verified in Amazon SES (`ap-south-1`) until AWS SES production access is granted (`Max24HourSend: 200`, `MaxSendRate: 1/sec`).
+- **Wearable Hardware Integration**: Live **boAt Storm** heart-rate synchronization is unavailable on tested mobile hardware and remains unverified; Android Health Connect JSON/API import, manual entry, and synthetic simulation remain optional contextual inputs.
+- **Not Clinically Validated**: Vulnerability heuristics and adaptive coping recommendations are explainable engineering models, not clinical relapse prediction or diagnostic tools, and never diagnose addiction or prescribe medications.
+- **Consent-First Outreach Boundary**: Trusted Support Circle contacts must accept single-use email invitations before receiving alerts, and notifications are never auto-triggered solely from vulnerability or heart-rate estimates.
 
-## Amazon SES & AWS SAM Deployment Reference
+## Local Packaging & Static Build Reference
 
-- **Docker-free ARM64 Packaging**: Run `powershell -ExecutionPolicy Bypass -File infrastructure\package-lambdas.ps1` to bundle `manylinux2014_aarch64` Python 3.12 wheels and validate `.aws-sam/build/template.yaml`.
-- **Amazon SES verification**: Verify `SesSenderEmail` in Amazon SES (`ap-south-1`) and verify test recipient emails while in SES Sandbox.
-- **Frontend environment wiring**: Populate `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_COGNITO_USER_POOL_ID`, `NEXT_PUBLIC_COGNITO_CLIENT_ID`, `NEXT_PUBLIC_COGNITO_REGION`, and `NEXT_PUBLIC_APP_URL` before `npm run build` / Amplify export.
+- **Docker-free ARM64 Lambda Packaging**: `powershell -ExecutionPolicy Bypass -File infrastructure\package-lambdas.ps1` (installs `manylinux2014_aarch64` Python 3.12 wheels into `.aws-sam/build/bundle` and runs `sam validate --lint`).
+- **Static Frontend Bundle**: Set `NEXT_PUBLIC_*` environment variables in `frontend/.env.local` (never committed), run `npm run build` in `frontend/`, and package `frontend/out/` for static Amplify Hosting.
 
 ## Documentation
 

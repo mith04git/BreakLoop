@@ -222,7 +222,7 @@ function DashboardContent({ session }: { session: AuthSession }) {
           </CardHeader>
           <CardContent className="flex flex-wrap gap-3">
             <Button asChild>
-              <Link href="/onboarding">
+              <Link href="/onboarding" prefetch={false}>
                 Complete Onboarding
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
@@ -271,7 +271,7 @@ function DashboardContent({ session }: { session: AuthSession }) {
             </Badge>
           ) : null}
           <Button asChild variant="outline" size="sm">
-            <Link href="/quit-plan">Adjust Quit Plan</Link>
+            <Link href="/quit-plan" prefetch={false}>Adjust Quit Plan</Link>
           </Button>
         </div>
       </div>

@@ -657,12 +657,12 @@ export function LiveSensorSimulator() {
             ) : null}
             <div className="flex flex-wrap gap-2">
               <Button asChild size="sm">
-                <Link href={confirmedPrefillUrl}>
+                <Link href={confirmedPrefillUrl} prefetch={false}>
                   Continue to Craving Rescue
                 </Link>
               </Button>
               <Button asChild variant="outline" size="sm">
-                <Link href="/support-circle">View Support Circle</Link>
+                <Link href="/support-circle" prefetch={false}>View Support Circle</Link>
               </Button>
             </div>
           </div>
